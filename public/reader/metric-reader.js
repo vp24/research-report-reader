@@ -8,15 +8,18 @@ export function installMetricReader(doc, onSource) {
   const header=el('header'),title=el('h2','','Figures by year');title.id='metric-reader-title';
   const closeButton=el('button','metric-close','Close');closeButton.type='button';header.append(title,closeButton);
   const picker=el('div','metric-picker'),label=el('label','','Metric'),select=el('select');select.id='metric-choice';label.htmlFor=select.id;
-  const context=el('p','metric-series-context');context.id='metric-series-context';select.setAttribute('aria-describedby',context.id);
-  picker.append(label,select,context);
+  const context=el('p','metric-series-context');context.id='metric-series-context';
+  const note=el('p','metric-edition-note');note.id='metric-edition-note';note.hidden=true;
+  select.setAttribute('aria-describedby',context.id+' '+note.id);picker.append(label,select,context,note);
   const scroll=el('div','metric-list-scroll'),list=el('ol','metric-series');list.setAttribute('aria-label','Reported periods');scroll.append(list);
   dialog.append(header,picker,scroll);doc.body.append(dialog);
-  let records=[],trigger=null;
+  let records=[],trigger=null,onSelection=null;
 
   function render(){
     const record=records[select.selectedIndex];list.replaceChildren();if(!record)return;
-    const {row,table}=record;
+    const {row,table}=record;onSelection?.(row);
+    note.textContent=row.dataset.seriesContext||'';note.hidden=!note.textContent;
+    note.classList.toggle('metric-conflict',row.dataset.seriesConflict==='true');
     const cells=Array.from(row.cells).slice(1), headers=Array.from(table.tHead.rows[table.tHead.rows.length-1].cells);
     // A revision table's last header row contains just the period variants.
     const offset=headers.length===cells.length?0:1;
@@ -51,21 +54,25 @@ export function installMetricReader(doc, onSource) {
     }
     scroll.scrollTop=0;
   }
-  const reset=()=>{records=[];select.replaceChildren();list.replaceChildren();context.textContent='';};
+  const reset=()=>{records=[];onSelection=null;select.replaceChildren();list.replaceChildren();context.textContent='';note.textContent='';note.hidden=true;};
   doc.addEventListener('reader:read-metric',e=>{
     if(dialog.open)return;
-    reset();trigger=e.detail.trigger;
+    reset();trigger=e.detail.trigger;onSelection=e.detail.selectRow;
     for(const table of e.detail.tables){
       const group=el('optgroup');group.label=table.dataset.seriesGroup || 'Financial table';
-      for(const row of table.querySelectorAll('tbody tr[data-series-label]')){
+      const rows=Array.from(table.querySelectorAll('tbody tr[data-series-label]')).filter(row=>row.cells.length>1);
+      const counts=new Map();for(const row of rows)counts.set(row.dataset.seriesLabel,(counts.get(row.dataset.seriesLabel)||0)+1);
+      for(const row of rows){
         if(row.cells.length<2)continue;
-        const option=el('option','',row.dataset.seriesLabel);
+        const duplicate=counts.get(row.dataset.seriesLabel)>1;
+        const qualifier=duplicate?[row.cells[0]?.querySelector('.metric-unit')?.textContent,row.dataset.seriesDate,row.dataset.seriesPages&&'p. '+row.dataset.seriesPages].filter(Boolean):[];
+        const option=el('option','',[row.dataset.seriesLabel,...qualifier].join(' · '));
         option.value=String(records.length);group.append(option);records.push({table,row});
       }
       if(group.children.length)select.append(group);
     }
     if(!records.length)return;
-    select.selectedIndex=0;render();dialog.showModal();closeButton.focus({preventScroll:true});
+    select.selectedIndex=Math.max(0,records.findIndex(r=>r.row===e.detail.row));render();dialog.showModal();closeButton.focus({preventScroll:true});
   });
   select.addEventListener('change',render);
   closeButton.addEventListener('click',()=>{dialog.close();reset();});

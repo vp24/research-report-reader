@@ -36,7 +36,8 @@ export function createReportFinder(workspace, getReport) {
       const nodes=[];
       while(walker.nextNode()){
         const node=walker.currentNode;
-        if(!node.parentElement?.closest('button, nav, script, style, [hidden]') && node.textContent.toLocaleLowerCase().includes(query))nodes.push(node);
+        const parent=node.parentElement,button=parent?.closest('button');
+        if(parent&&!parent.closest('nav,script,style,[hidden]')&&(!button||button.matches('.quoted-value,.metric-name-link'))&&node.textContent.toLocaleLowerCase().includes(query))nodes.push(node);
       }
       for(const node of nodes){
         const value=node.textContent, lower=value.toLocaleLowerCase(), fragment=doc.createDocumentFragment();

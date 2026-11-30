@@ -1,4 +1,4 @@
-RESEARCH REPORT READER 4.8 — WEBSITE
+RESEARCH REPORT READER 4.9 — WEBSITE
 
 UPDATE YOUR EXISTING SITE
 1. Open Workers & Pages in Cloudflare and select your existing reader project.
@@ -18,9 +18,10 @@ HOW TO READ ON A PHONE
    PDF files; look in Files or Downloads. One Argus file is enough to start.
    Add another source attaches other Argus reports for that company later.
 2. Tap View financials & forecasts (or View forecasts & revisions), then
-   Read one metric. All reported years for that metric are listed vertically.
+   tap a metric name, such as Revenue. Each printed year is listed vertically.
 3. Tap a number with a PDF page to see the original. Back or Close takes you
-   back to the figures. The full-width tables and all years remain available.
+   back to the figures. Swipe the table sideways for earlier and later years.
+   Switching reports in the same tab remembers your place and year selection.
 
 Share reader link sends the website address, not your reports. Add to Home
 Screen is optional; it puts an icon on your phone.

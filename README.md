@@ -1,11 +1,11 @@
-# Research Report Reader 4.8
+# Research Report Reader 4.9
 
 A public, static Morningstar and Argus PDF reader for phones and computers.
 It surfaces source financials, forecasts, targets and analyst reasoning, retaining
 historical years, units, actual/forecast labels and distinctions between sources.
 It does not generate an independent investment recommendation. Tap **Choose PDF files**. One Morningstar file or one to three Argus files for one company open directly. If you start with one Argus file, **Add another source** attaches the rest to the same report.
 
-All years open by default. On a phone, **View financials & forecasts → Read one metric** lists the printed periods vertically. A figure opens its original PDF evidence when available. Back or Close returns to the same metric, then to the table. You can also choose a fiscal year across metrics. Neither view changes the text export. **Share reader link** shares the website only; **Add to Home Screen** is optional.
+All years open by default. On a phone, tap **View financials & forecasts**, then a metric name such as **Net income** for its full series. When the source explicitly separates actuals from estimates, wide tables start at that boundary; swipe to see earlier or later years. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
 
 If a chart misses a number, the other quarters and annual totals stay visible. “Not captured” means the reader found no value at that position; “Review” flags conflicting placement. A printed zero, dash or N/A keeps its original meaning. When you tap a value, the PDF viewer highlights the printed figure if its position is known.
 
