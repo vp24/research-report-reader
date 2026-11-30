@@ -1,6 +1,6 @@
 # Read first for the next change
 
-Current release: 4.8.0, session-only static website. This supersedes v4.3's
+Current release: 4.9.0, session-only static website. This supersedes v4.3's
 Node/SQLite account-and-library architecture at the user's explicit request.
 The user wants a simple public link, free/cheap hosting, phone and desktop use,
 and no programmer setup for readers. Long-term report saving is no longer needed.
@@ -13,7 +13,8 @@ Project source: [vp24/research-report-reader](https://github.com/vp24/research-r
 - session-api.js: in-memory Map of PDF originals, metadata and comparison
   snapshots; public desktopApi shape retained for the renderer. No network or
   storage APIs. Stable entry IDs survive bundle updates; exact unordered sets of file-content hashes deduplicate imports.
-- renderer.js: source-based reading UI and multi-report session.
+- renderer.js: reading UI; remembers section position, open details, fiscal year, table and actuals toggle per report in RAM. A new report starts with every year.
+- reading-tools.js: local horizontal table navigation and visible column labels. Only use a default forecast scroll when an adjacent actual and forecast are identified by the source; never derive periods from today or the company.
 - priority-sections.js: merge compatible Morningstar continuations without mixing currencies, model dates, accounting bases, fiscal year ends, or conflicting values. Keep each cell’s page.
 - headline-evidence.js and quoted-value.js: match printed labels to values and dates; link only when a page is known.
 - metric-reader.js: reads the very same rendered source cells vertically, with exact raw figures, source PDFs and phone Back. No report values enter history or storage.

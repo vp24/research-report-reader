@@ -17,7 +17,18 @@ export function addYearFocus(root,insertBefore=null){
  const status=doc.createElement('span');status.className='year-focus-note';status.setAttribute('role','status');
  const reset=doc.createElement('button');reset.className='year-focus-reset';reset.type='button';reset.textContent='Show all years';reset.hidden=true;
  const reader=doc.createElement('button');reader.className='metric-reader-trigger';reader.type='button';reader.textContent='Read one metric';reader.setAttribute('aria-haspopup','dialog');
- reader.addEventListener('click',()=>root.dispatchEvent(new doc.defaultView.CustomEvent('reader:read-metric',{bubbles:true,detail:{tables,trigger:reader}})));
+ let selectedRow=null;
+ function openMetric(trigger,row=selectedRow){
+   root.dispatchEvent(new doc.defaultView.CustomEvent('reader:read-metric',{bubbles:true,detail:{tables,row,trigger,selectRow:picked=>{selectedRow=picked;}}}));
+ }
+ reader.addEventListener('click',()=>openMetric(reader));
+ // Attach the action to the printed name; units, source context and values stay in their cells.
+ for(const table of tables)for(const row of table.querySelectorAll('tbody tr[data-series-label]')){
+   const th=row.cells[0],name=th.firstChild;if(!name||name.nodeType!==3||!name.textContent.trim())continue;
+   const b=doc.createElement('button');b.type='button';b.className='metric-name-link';b.textContent=name.textContent;
+   b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',row.dataset.seriesLabel+' · '+(table.dataset.seriesGroup||'Financial table')+(row.dataset.seriesContext?' · '+row.dataset.seriesContext:'')+' · Read all periods');
+   name.replaceWith(b);b.addEventListener('click',()=>openMetric(b,row));
+ }
  label.hidden=years.length<2;control.append(reader,label,status,reset);root.insertBefore(control,insertBefore || root.firstChild);
  const scope=++nextScope;
  const groups=tables.map((table,index)=>{

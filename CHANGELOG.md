@@ -1,3 +1,10 @@
+# 4.9.0 — November 30, 2026
+
+- On a phone, wide priority tables open at the boundary between actuals and estimates when the source identifies both. All years remain accessible. Tap a metric name to read every reported period; overlapping model editions retain their dates, page labels and warnings.
+- Show Argus forecasts before secondary facts when forecasts exist. With no forecasts, lead with the available facts. Each target stays beside its own source price, and Find can locate quoted figures.
+- Restore the reading position and year selection when switching reports in the same tab. A fresh report starts with actuals and estimates even if the previous one was filtered. Nothing is saved after the session.
+- The parser and PDF engine are unchanged.
+
 # 4.8.0 — November 26, 2026
 
 - Open a downloaded report from the phone’s file picker in one tap, including a single Argus file or several for one company. Guided import and attaching additional Argus sources remain available.

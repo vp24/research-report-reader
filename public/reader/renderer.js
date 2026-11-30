@@ -118,6 +118,51 @@ let toastTimer = null;
 let dragDepth = 0;
 let operationBusy = false;
 let sessionVersion = 0;
+// View state lives with this tab's session. A new report always opens with all years.
+const readingPlaces = new Map();
+const readingRoot = () => currentMode === 'argus' ? refs.argusReportView : refs.reportView;
+function detailsKey(item) {
+  const section = item.closest('section[id]');
+  return item.id || (section?.id || '') + ':' + (item.querySelector(':scope > summary')?.textContent.trim() || '');
+}
+function rememberReadingPlace() {
+  if (!currentRecord?.id || !currentMode) return;
+  const root = readingRoot(), ws = refs.workspace, edge = ws.getBoundingClientRect().top;
+  const anchor = Array.from(root.children).filter(el => el.id && !el.hidden && el.getBoundingClientRect().height > 0)
+    .findLast(el => el.getBoundingClientRect().top <= edge + 100);
+  const sections = Array.from(root.querySelectorAll('details')).filter(el => !el.classList.contains('action-menu'));
+  const scrolls = new Map();
+  for (const table of root.querySelectorAll('table[data-series-group]')) {
+    const region=table.parentElement;
+    if (region.clientWidth && !region.dataset.focusYear) scrolls.set(table.dataset.seriesGroup,region.scrollLeft);
+  }
+  readingPlaces.set(currentRecord.id, {top:ws.scrollTop, anchor:anchor?.id, offset:anchor && anchor.getBoundingClientRect().top-edge,
+    year:root.querySelector('.year-focus-control select')?.value, showHistorical, activeTableId, scrolls,
+    details:new Map(sections.map(el => [detailsKey(el),el.open]))});
+}
+function restoreReadingPlace() {
+  const id=currentRecord?.id, place=readingPlaces.get(id), root=readingRoot(), ws=refs.workspace;
+  if (!place) { ws.scrollTo({top:0,left:0,behavior:'instant'}); return; }
+  const select=root.querySelector('.year-focus-control select');
+  if (place.year && select && Array.from(select.options).some(o => o.value===place.year)) {
+    select.value=place.year;select.dispatchEvent(new Event('change'));
+  }
+  for (const item of root.querySelectorAll('details')) {
+    const key=detailsKey(item);if(place.details.has(key))item.open=place.details.get(key);
+  }
+  const tables = Array.from(root.querySelectorAll('table[data-series-group]')).filter(t=>place.scrolls.has(t.dataset.seriesGroup));
+  tables.forEach(t=>t.parentElement.setAttribute('data-restored-position',''));
+  const restore = () => {
+    if (currentRecord?.id!==id || root.hidden) return;
+    tables.forEach(t=>{if(!t.parentElement.dataset.focusYear)t.parentElement.scrollLeft=place.scrolls.get(t.dataset.seriesGroup);});
+    const anchor=place.anchor && document.getElementById(place.anchor);
+    const top=anchor && root.contains(anchor) ? ws.scrollTop + anchor.getBoundingClientRect().top-ws.getBoundingClientRect().top-place.offset : place.top;
+    ws.scrollTo({top,left:0,behavior:'instant'});
+  };
+  restore();
+  // Overflow controls are sized in the next frame; use the final section geometry.
+  if (window.requestAnimationFrame) window.requestAnimationFrame(restore);
+}
 
 function clear(node) {
   node.replaceChildren();
@@ -380,11 +425,17 @@ function showEmptyState() {
   refs.reportMenu.hidden = true;
   refs.reportMenu.open = false;
   refs.workspaceContext.textContent = "Report reader";
+  displayPhoneTicker('');
   refs.workspaceTitle.textContent = "Research Report Reader";
   setStatus("Ready");
   renderLibrary();
   document.dispatchEvent(new CustomEvent("reader:reset"));
   refs.workspace.scrollTo({ top: 0, left: 0 });
+}
+
+function displayPhoneTicker(ticker) {
+  const mark=document.getElementById('phone-report-ticker');
+  mark.textContent=ticker || '';mark.hidden=!ticker;
 }
 
 function renderStars(value) {
@@ -472,7 +523,7 @@ function columnClasses(column, index, columns) {
 
 function periodHeader(column, index, columns) {
   const header = make("th", `metric-period-header ${columnClasses(column, index, columns)}`);
-  header.scope = "col";tagYear(header,column.year);
+  header.scope = "col";tagYear(header,column.year);header.dataset.periodType=column.period || "";
   header.append(
     make("span", "metric-period", column.label || "—"),
     make("small", "metric-period-label", periodLabel(column.period))
@@ -480,6 +531,13 @@ function periodHeader(column, index, columns) {
   return header;
 }
 
+function describeMetricRow(row,metric){
+  row.dataset.seriesLabel=metric.label;
+  if(metric.contextNote)row.dataset.seriesContext=metric.contextNote;
+  if(metric.modelDate)row.dataset.seriesDate=metric.modelDate;
+  if(metric.sourcePages?.length)row.dataset.seriesPages=metric.sourcePages.join(', ');
+  if(metric.conflicting)row.dataset.seriesConflict='true';
+}
 function appendMetricUnit(label, metric) {
   const unit=unitLabel(metric);
   if(unit)label.append(make('small','metric-unit',unit));
@@ -528,7 +586,7 @@ function renderMetricGroup(group) {
   const tbody = document.createElement("tbody");
   group.metrics.forEach((metric) => {
     const row = make("tr", "key-metric-row");
-    row.dataset.seriesLabel=metric.label;
+    describeMetricRow(row,metric);
     const label = make("th", "metric-name-cell", metric.label);
     appendMetricUnit(label, metric);
     label.scope = "row";
@@ -581,7 +639,7 @@ function renderRevisionTable(revisions) {
   const tbody = document.createElement("tbody");
   revisions.metrics.forEach((metric) => {
     const row = document.createElement("tr");
-    row.dataset.seriesLabel=metric.label;
+    describeMetricRow(row,metric);
     const label = make("th", "revision-metric-column", metric.label);
     appendMetricUnit(label, metric);
     label.scope = "row";
@@ -858,6 +916,7 @@ function renderReport(report) {
   refs.reportMenu.hidden = false;
   refs.workspaceContext.textContent = "Morningstar equity analyst report";
   refs.workspaceTitle.textContent = titleWithTicker(report);
+  displayPhoneTicker(report.ticker);
   refs.providerBadge.textContent = `${report.provider} equity analyst report`;
   refs.tickerMark.textContent = report.ticker || libraryAvatar({ title: report.title });
   refs.reportTitle.textContent = titleWithTicker(report);
@@ -884,7 +943,7 @@ function renderReport(report) {
   renderSourceTables(report);
   renderQuality(report);
   renderLibrary();
-  refs.workspace.scrollTo({ top: 0, left: 0 });
+  restoreReadingPlace();
 }
 
 
@@ -971,9 +1030,10 @@ function renderArgusBundle(bundle) {
   refs.reportMenu.hidden = false;
   refs.workspaceContext.textContent = "Argus research bundle";
   refs.workspaceTitle.textContent = bundle.ticker ? `${bundle.title} (${bundle.ticker})` : bundle.title;
+  displayPhoneTicker(bundle.ticker);
   renderArgusReport(refs.argusReportView, bundle, { onToast: showToast });
   renderLibrary();
-  refs.workspace.scrollTo({ top: 0, left: 0 });
+  restoreReadingPlace();
 }
 
 async function persistMorningstar(document, existingRecord = null) {
@@ -1010,25 +1070,34 @@ async function processDocuments(documents, providerHint = null, existingRecord =
       });
       const savedRecord = await persistMorningstar(document, existingRecord);
       if (version !== sessionVersion) return false;
+      rememberReadingPlace();
       currentFileName = document.name;
       currentRecord = savedRecord;
       currentReport = parsedReport;
-      activeTableId = defaultSourceTableId(currentReport);
+      const place = readingPlaces.get(savedRecord?.id);
+      activeTableId = place?.activeTableId || defaultSourceTableId(currentReport);
+      showHistorical = place?.showHistorical ?? true;
+      refs.qualityDetail.closest('details').open = false;
       renderReport(currentReport);
       renderOriginalPdfActions(extracted);
       if (currentRecord?.id && window.desktopApi?.updateReport) {
-        currentRecord = await window.desktopApi.updateReport({ id: currentRecord.id, metadata: reportMetadata(currentReport) });
+        const updated = await window.desktopApi.updateReport({ id: currentRecord.id, metadata: reportMetadata(currentReport) });
+        if (version !== sessionVersion) return false;
+        currentRecord = updated;
       }
     } else {
       const bundle = bundleFromDocuments(extracted);
       const savedRecord = await persistArgus(extracted, existingRecord, updateId);
       if (version !== sessionVersion) return false;
+      rememberReadingPlace();
       currentFileName = extracted.map((item) => item.name).join(", ");
       currentRecord = savedRecord;
       renderArgusBundle(bundle);
       renderOriginalPdfActions(extracted);
       if (currentRecord?.id && window.desktopApi?.updateReport) {
-        currentRecord = await window.desktopApi.updateReport({ id: currentRecord.id, metadata: argusMetadata(bundle) });
+        const updated = await window.desktopApi.updateReport({ id: currentRecord.id, metadata: argusMetadata(bundle) });
+        if (version !== sessionVersion) return false;
+        currentRecord = updated;
       }
     }
 
@@ -1132,16 +1201,19 @@ function openSavedReport(id) { return runReportOperation(() => readSavedReport(i
 
 async function readSavedReport(id) {
   if (!id || currentRecord?.id === id || !window.desktopApi?.openSavedReport) return;
+  const version = sessionVersion;
   const record = savedReports.find((item) => item.id === id);
   try {
     setStatus("Opening report", "busy");
     const result = await window.desktopApi.openSavedReport(id);
+    if (version !== sessionVersion) return;
     if (result.documents?.length) {
       await processDocuments(result.documents, "argus", result.record);
     } else {
       await processDocuments([{ name: result.record.fileName, bytes: result.bytes }], "morningstar", result.record);
     }
   } catch (error) {
+    if (version !== sessionVersion) return;
     setStatus("Could not open report", "error");
     showError(error.message || "The report could not be opened.");
     if (record) await refreshLibrary();
@@ -1157,6 +1229,8 @@ async function deleteSavedReport(id) {
   if (!result?.removed) return;
 
   const removedCurrent = currentRecord?.id === id;
+  readingPlaces.delete(id);
+  if (removedCurrent) currentRecord = null;
   await refreshLibrary();
   showToast("Report removed from this session.");
   if (removedCurrent) {
@@ -1346,6 +1420,7 @@ sidebar.addEventListener('click',e=>{if(mobileQuery.matches && e.target.closest(
 mobileQuery.addEventListener('change',()=>setSidebarCollapsed(mobileQuery.matches || preferredSidebar()));
 function resetSessionView() {
   sessionVersion++;
+  readingPlaces.clear();
   savedReports = [];
   showEmptyState();
   for (const key of ['priorityGrid','factsGrid','sectionsList','sourceTableHost','tableTabs','argusReportView']) clear(refs[key]);

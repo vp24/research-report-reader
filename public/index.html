@@ -55,7 +55,7 @@
           <div>
             <strong>This session only</strong>
             <span>PDFs stay in this tab. Refreshing or closing it clears the reports. Keep your original files.</span>
-            <small class="app-version">Web version 4.8</small>
+            <small class="app-version">Web version 4.9</small>
           </div>
         </div>
       </aside>
@@ -67,10 +67,11 @@
           </button>
           <div class="top-title">
             <span id="workspace-context" class="section-label">Report reader</span>
+            <span id="phone-report-ticker" hidden aria-hidden="true"></span>
             <h1 id="workspace-title">Research Report Reader</h1>
           </div>
           <div class="top-actions">
-            <button id="toolbar-add-report" class="toolbar-add-report" type="button">+ Add report</button>
+            <button id="toolbar-add-report" class="toolbar-add-report" type="button" aria-label="Add report PDF"><span class="add-desktop">+ Add report</span><span class="add-phone" aria-hidden="true">Add PDF</span></button>
             <button id="find-report" class="find-report-button" type="button" title="Find in this view (Ctrl+F)" hidden>Find</button>
             <span id="status-pill" class="status-pill" hidden>Ready</span>
             <details id="report-menu" class="action-menu" hidden>
@@ -144,7 +145,7 @@
         </section>
 
         <article id="report-view" class="report-view" hidden>
-          <section class="report-hero">
+          <section class="report-hero" id="morningstar-overview">
             <div class="identity-row">
               <div class="company-identity">
                 <div id="ticker-mark" class="ticker-mark" hidden aria-hidden="true">—</div>
@@ -186,7 +187,7 @@
 
             <div id="facts-grid" class="facts-grid"></div>
             <button id="summary-source-review" class="summary-review-link" data-scroll-target="quality-section" type="button" hidden></button>
-            <p class="source-note">Source: selected Morningstar PDF. Values are not live market data. The app does not generate a new investment recommendation.</p>
+            <p class="source-note">Prices and estimates are from this Morningstar report.</p>
           </section>
 
           <nav class="section-nav" aria-label="Report sections">
@@ -199,7 +200,7 @@
           <section id="priority-section" class="content-block priority-block">
             <div class="section-title-row">
               <div>
-                <span class="section-label">Key report fields</span>
+                <span class="section-label priority-kicker">Key report fields</span>
                 <h2>Key financials & forecasts</h2>
                 <p id="forecast-description" class="muted-line"></p>
               </div>

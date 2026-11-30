@@ -19,11 +19,6 @@ function valueOrDash(value) {
   return value === null || value === undefined || value === "" ? "—" : String(value);
 }
 
-function reportStamp(report) {
-  if (!report) return "Not loaded";
-  return [report.label, report.reportDate].filter(Boolean).join(" · ");
-}
-
 function sourcePill(report, page = null) {
   const pill = make("button", "argus-source-pill source-pdf-button", [report?.label || "Argus source", page ? `p. ${page}` : null].filter(Boolean).join(" · "));
   const detail = [report?.reportDate, page ? `p. ${page}` : null].filter(Boolean).join(" · ");
@@ -85,6 +80,7 @@ function renderTable(table) {
     const {period,mixed}=periods[index];
     const suffix=mixed?' · By row':period==='forecast'?' · Est.':period==='actual'?' · Actual':period==='not specified'?' · Type unclear':'';
     const head=tagYear(make('th',period==='forecast'?'forecast-col':'',column+suffix),table.columnMeta?.[index]?.year);
+    head.dataset.periodType=mixed?'mixed':(period || '');
     if(!mixed&&period==='not specified')head.title='The PDF does not establish whether this period is actual or estimated.';
     headRow.append(head);
   });
@@ -92,6 +88,7 @@ function renderTable(table) {
   const tbody = make("tbody");
   table.rows.forEach((row) => {
     const tr = make("tr");tr.dataset.seriesLabel=row.label;
+    if(table.sourcePage)tr.dataset.seriesPages=String(table.sourcePage);
     tr.append(make("th", "", row.label));
     row.values.forEach((value, index) => {
       const cell=row.cells?.[index], validity=cell?.validation || row.cellValidation?.[index] || row.validation;
@@ -133,12 +130,13 @@ function reportCard(title, report, target, price, upside, extra = []) {
   const targetBlock = make("div");
   const targetValue=make("strong");quotedValue(targetValue,valueOrDash(target),report.type,report.factEvidence?.targetPrice,{reportDate:report.reportDate});
   targetBlock.append(make("small","","Target"),targetValue);
-  const upsideBlock = make("div");
-  upsideBlock.append(make("small", "", "Target vs source price · calculated"), make("strong", "", formatUpside(upside)));
-  main.append(rating, targetBlock, upsideBlock);
+  const priceBlock=make("div"),priceValue=make("strong");
+  quotedValue(priceValue,valueOrDash(price),report.type,report.factEvidence?.currentPrice,{reportDate:report.reportDate});
+  priceBlock.append(make("small","","Source price"),priceValue);
+  main.append(rating, targetBlock, priceBlock);
   card.append(main);
   const sub = make("div", "argus-target-sub");
-  sub.append(make("span", "", `Source price ${valueOrDash(price)}`));
+  if(Number.isFinite(upside))sub.append(make("span","",`Target vs. source price: ${formatUpside(upside)} (calculated)`));
   if (report?.reportDate) sub.append(make("span", "", `Report ${report.reportDate}`));
   extra.filter(Boolean).forEach((item) => sub.append(make("span", "", item)));
   card.append(sub);
@@ -149,7 +147,7 @@ function renderForecasts(bundle) {
   const report = bundle.analyst;
   const section = make("section", "argus-section argus-priority-section");
   section.id = "argus-forecasts";
-  section.append(sectionHeading("Forecasts & revisions", "Financial forecasts & revisions", "All printed periods. Guidance, Argus estimates, and consensus remain separately attributed in their source statements.", report));
+  section.append(sectionHeading("", "Financial forecasts & revisions", "", report));
   if (!report) return null;
   for (const [kind, table] of Object.entries(report.marketData || {})) {
     if (!table?.rows?.length) continue;
@@ -433,11 +431,12 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
   clear(root);
   root.classList.add("argus-report");
 
-  const sourceSet = make("section", "argus-source-set");
+  const hasForecasts=Object.values(bundle.analyst?.marketData || {}).some(t=>t?.rows?.length) || Boolean(bundle.analyst?.forecastUpdates?.length);
+  const sourceSet = make("section", "argus-source-set");sourceSet.id="argus-sources";
   const sourceSetHeading = make("div", "argus-source-set-heading");
-  sourceSetHeading.append(make("div", "", "Argus source reports"), make("p", "", "Open a source PDF to check its figures, or add another report for this company."));
+  sourceSetHeading.append(make("div", "", "Argus reports"));
   sourceSet.append(sourceSetHeading);
-  if(Object.values(bundle.analyst?.marketData || {}).some(t=>t?.rows?.length) || bundle.analyst?.forecastUpdates?.length){
+  if(hasForecasts){
     const jump=make("button","phone-jump","View forecasts & revisions ↓");jump.type="button";jump.dataset.scrollTarget="argus-forecasts";sourceSet.append(jump);
   }
   const sourceSetGrid = make("div", "argus-source-set-grid");
@@ -464,9 +463,9 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
   if (bundle.latestPrice != null) sourceSet.append(make("p", "argus-source-price", `Reported price: ${bundle.latestPrice} · ${bundle.latestPriceSource}${bundle.latestPriceReportDate ? ` · Report dated ${bundle.latestPriceReportDate}` : " · Report date not captured"}`));
   root.append(sourceSet);
 
-  const targetSection = make("section", "argus-target-section");
+  const targetSection = make("section", "argus-target-section");targetSection.id="argus-targets";
   const targetHeading = make("div", "argus-target-heading");
-  targetHeading.append(make("div", "", "Argus targets"), make("p", "", "Separate targets from each report; prices are not live quotes."));
+  targetHeading.append(make("div", "", "Ratings & price targets"));
   targetSection.append(targetHeading);
   const targetGrid = make("div", "argus-target-grid");
   if (bundle.analyst) {
@@ -484,12 +483,13 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
   const nav = make("nav", "argus-nav");
   nav.setAttribute("aria-label", "Argus report sections");
   const links = [
+    ...(hasForecasts ? [["#argus-forecasts", "Forecasts & revisions", true]] : []),
     ["#argus-overview", "Key facts", Boolean(bundle.analyst)],
-    ["#argus-forecasts", "Forecasts & revisions", Boolean(bundle.analyst)],
-    ["#argus-source-data", "Financial history", Boolean(bundle.analyst?.tables.length || bundle.a6?.tables.length)],
+    ...(!hasForecasts ? [["#argus-forecasts", "Forecasts & revisions", Boolean(bundle.analyst)]] : []),
     ["#argus-analyst", "Analyst", Boolean(bundle.analyst)],
     ["#argus-a6", "A6 Quant", Boolean(bundle.a6)],
     ["#argus-options", "Options", Boolean(bundle.options)],
+    ["#argus-source-data", "Financial history", Boolean(bundle.analyst?.tables.length || bundle.a6?.tables.length)],
     ["#argus-capture", "Source checks", true]
   ];
   links.filter(([, , visible]) => visible).forEach(([href, label], index) => {
@@ -498,11 +498,13 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
     nav.append(link);
   });
   root.append(nav);
+  const forecasts=renderForecasts(bundle);
+  if(hasForecasts && forecasts)root.append(forecasts);
 
   if (bundle.analyst) {
     const snapshot = make("section", "argus-section argus-overview-section");
     snapshot.id = "argus-overview";
-    snapshot.append(sectionHeading("", "Key facts", "Figures from the Analyst report. Full financial history and forecasts follow below.", bundle.analyst));
+    snapshot.append(sectionHeading("", "Key facts", "Figures from the Analyst report.", bundle.analyst));
     const snapshotFields = [
       { label: "Financial strength", key:'financialStrengthRating', value: bundle.analyst.financialStrengthRating, emphasis: true },
       { label: "Sector rating", key:'sectorRating', value: bundle.analyst.sectorRating },
@@ -552,16 +554,15 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
     root.append(snapshot);
   }
 
-  const forecasts = renderForecasts(bundle);
-  if (forecasts) root.append(forecasts);
-  const sources = renderSourceTables(bundle);
-  if (sources) root.append(sources);
+  if (!hasForecasts && forecasts) root.append(forecasts);
   const analyst = renderAnalyst(bundle);
   if (analyst) root.append(analyst);
   const a6 = renderA6(bundle);
   if (a6) root.append(a6);
   const options = renderOptions(bundle);
   if (options) root.append(options);
+  const sources = renderSourceTables(bundle);
+  if (sources) root.append(sources);
   root.append(renderCoverage(bundle), renderTools(bundle, onToast));
 
   const disclaimer = make("aside", "disclaimer argus-disclaimer");

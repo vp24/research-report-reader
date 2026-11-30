@@ -69,16 +69,33 @@ export function installTableNavigation(root) {
       controls.append(left, right);
       toolbar.append(summary, controls);
       region.before(toolbar);
+      let positioned=false;
+      const forecastIndex=headings.findIndex(h=>h.dataset.periodType==='forecast');
+      const isPriority=table.classList.contains('key-metrics-table') || Boolean(table.closest('.argus-forecast-trend'));
       const update = () => {
-        const year=region.dataset.focusYear;
-        const visible=labels.filter((_,i)=>!headings[i].hidden);
-        const message=year?'FY '+year+' · '+visible.length+' '+(visible.length===1?'column':'columns'):`All ${labels.length} columns · ${labels[0]}${labels.length>1?' … '+labels.at(-1):''}`;
-        if(summary.textContent!==message)summary.textContent=message;
+        const year=region.dataset.focusYear,overflow=Math.max(0,region.scrollWidth-region.clientWidth);
+        toolbar.hidden=region.clientWidth===0 || overflow<=2;
         if(jump)jump.hidden=!!year;
-        const overflow = Math.max(0, region.scrollWidth - region.clientWidth);
-        toolbar.hidden = region.clientWidth === 0 || overflow <= 2;
-        left.disabled = region.scrollLeft <= 2;
-        right.disabled = region.scrollLeft >= overflow - 2;
+        if(!region.clientWidth)return;
+        const visible=headings.map((h,i)=>({h,label:labels[i]})).filter(({h})=>!h.hidden);
+        const box=region.getBoundingClientRect(),sticky=table.querySelector('thead th')?.getBoundingClientRect().width||0;
+        if(!positioned){
+          positioned=true;
+          const prior=headings[forecastIndex-1],estimate=headings[forecastIndex];
+          if(!year&&overflow>2&&isPriority&&prior?.dataset.periodType==='actual'&&estimate&&
+             !region.scrollLeft&&!region.hasAttribute('data-restored-position')&&view.matchMedia?.('(max-width: 760px)').matches){
+            const before=prior.getBoundingClientRect(),after=estimate.getBoundingClientRect();
+            const from=after.right-before.left<=box.width-sticky-1 ? before:after;
+            region.scrollLeft=Math.max(0,region.scrollLeft+from.left-box.left-sticky);
+          }
+        }
+        const inView=visible.filter(({h})=>{const b=h.getBoundingClientRect();return Math.min(b.right,box.right)-Math.max(b.left,box.left+sticky)>=Math.min(b.width/2,42);});
+        const range=inView.length?inView[0].label+(inView.length>1?' – '+inView.at(-1).label:''):'';
+        const message=year?'FY '+year+' · '+visible.length+' '+(visible.length===1?'column':'columns'):
+          range?'Showing '+range+' · '+labels.length+' columns total':'All '+labels.length+' columns';
+        if(summary.textContent!==message)summary.textContent=message;
+        left.disabled=region.scrollLeft<=2;
+        right.disabled=region.scrollLeft>=overflow-2;
       };
       const keydown = event => {
         if (event.target !== region || event.altKey || event.ctrlKey || event.metaKey) return;

@@ -1,6 +1,6 @@
-# Release checks — 4.8.0
+# Release checks — 4.9.0
 
-Tested November 26, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+Tested November 30, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
 
 ## What was verified
 
@@ -13,7 +13,11 @@ Tested November 26, 2026. The website ZIP runs locally before deployment. Physic
 | Real-report reading flows | 17 passed | All priority fields together, all eight years in the PayPal example, individual source cells, correct original PDF page, separate per-figure dates, annual/quarterly year focus, staged Argus updates and session switching. |
 | Real-report Chromium flows | 21 passed | 320/390/1440px layouts, import and completion, report switching, offline screen, no report uploads, cookies or storage entries. |
 
-Across the six suites above, 200 checks passed. The additional phone suite runs six scenarios for each of two touch profiles (Android Chromium and iPhone WebKit). It opens generated Morningstar and Argus files via the native input, follows seven years and split revisions through a vertical metric view, uses browser Back through the original PDF, adds sources later, rejects mixed uploads, and checks narrow/landscape layouts and session cleanup. It also checks that sharing includes only the site URL. An independent Poppler position check located **952 printed figures in 12 original PDFs**, covering Morningstar priority metrics, current/prior revisions, and Argus Analyst annual/quarterly chart values. At 320px wide and 200% zoom, a browser test verifies that the selected figure actually scrolls into view. A separate local comparison matched **1,375 cells across 241 independently checked rows in 132 tables from 24 PDFs**. Their row labels, printed period columns and PDF page numbers matched the private reference data. This check overlaps some handoff regressions; it is not a percentage accuracy score. No report PDFs, customer information or private goldens are in the release or in Git history.
+Across the six suites above, 200 checks passed. The additional phone suite exercises 11 scenarios per engine (Android Chromium and iPhone WebKit profiles). It checks the opening estimate and reachability of both ends of a table, the exact tapped metric and edition, matching PDF pages, the separate Analyst/A6 prices, finding a quoted number, returning to a filtered report, and that a new one includes all its years. It also checks Back, narrow/landscape layouts, link-only sharing and session cleanup. GitHub Actions runs both engines; the private corpus is tested locally.
+
+On the same 390 × 844 Chromium viewport at the top of each report, the first Argus annual data row in the JPMorgan example moved from 2,612 to 1,109 CSS pixels from the top. The first Morningstar financials row in the PayPal example moved from 1,442 to 1,202. These are layout measurements on two PDFs, not timing or extraction accuracy estimates.
+
+An independent Poppler position check located **952 printed figures in 12 original PDFs**, covering Morningstar priority metrics, current/prior revisions, and Argus Analyst annual/quarterly chart values. At 320px wide and 200% zoom, a browser test verifies that the selected figure actually scrolls into view. A separate local comparison matched **1,375 cells across 241 independently checked rows in 132 tables from 24 PDFs**. Their row labels, printed period columns and PDF page numbers matched the private reference data. This check overlaps some handoff regressions; it is not a percentage accuracy score. No report PDFs, customer information or private goldens are in the release or in Git history.
 
 ## Repeat it
 
