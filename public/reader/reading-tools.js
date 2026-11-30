@@ -102,6 +102,8 @@ export function installTableNavigation(root) {
         if (event.key !== 'Home' && event.key !== 'End') return;
         event.preventDefault();
         region.scrollTo({left: event.key === 'Home' ? 0 : region.scrollWidth, behavior:'instant'});
+        // WebKit may deliver the scroll event a frame after the keyboard move.
+        update();
       };
       regions.set(region, {toolbar, table, update, keydown});
       region.addEventListener('reader:year-focus',update);

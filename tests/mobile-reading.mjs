@@ -47,7 +47,7 @@ try{
      const left=g.getBoundingClientRect().left+heads[0].getBoundingClientRect().width,right=g.getBoundingClientRect().right;
      return {forecast:first.left>=left-2 && first.right<=right+2,actual:last.left>=left-2,fit:first.right-last.left<=right-left-1};
    });assert.ok(boundary.forecast,'first estimate is fully readable');if(boundary.fit)assert.ok(boundary.actual,'last actual is also readable where both fit');
-   await grid.focus();await page.keyboard.press('Home');await page.waitForFunction(()=>document.querySelector('#priority-grid .key-metrics-table-scroll').scrollLeft<2);assert.match(await range.innerText(),/2034/);
+   await grid.focus();await page.keyboard.press('Home');await page.waitForFunction(()=>document.querySelector('#priority-grid .key-metrics-table-scroll').scrollLeft<2 && document.querySelector('#priority-grid .table-column-range')?.textContent.includes('2034'));
    await page.keyboard.press('End');await page.waitForFunction(()=>document.querySelector('#priority-grid .table-column-range')?.textContent.includes('2040'));
    mark('the first estimate is in view on opening; all years, including oldest and newest, are still reachable');
    await panel.locator('select').selectOption('2037');await panel.locator('.metric-reader-trigger').tap();
