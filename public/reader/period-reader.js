@@ -100,9 +100,11 @@ export function linkPeriodHeadings(root,tables) {
   const doc=root.ownerDocument;
   for(const head of sourcePeriods(tables).heads.keys()){
     const button=doc.createElement('button');button.className='period-name-link';button.type='button';button.setAttribute('aria-haspopup','dialog');
-    const printed=head.dataset.printedPeriod||head.querySelector('.metric-period')?.textContent||head.textContent;
-    const type=({actual:'Actual',forecast:'Forecast',mixed:'Type varies by metric'})[head.dataset.periodType];
-    button.setAttribute('aria-label',[printed,type,'Read figures for this period'].filter(Boolean).join(' · '));
+    // Keep the header's own accessible name (including 'Type unclear' or 'By row').
+    // The button names the action separately; table navigation still announces the column.
+    const name=head.getAttribute('aria-label') || [...head.childNodes].map(node=>node.textContent.trim()).filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+    head.setAttribute('aria-label',name);
+    button.setAttribute('aria-label',name+' · Read figures for this period');
     while(head.firstChild)button.append(head.firstChild);head.append(button);
     button.onclick=()=>root.dispatchEvent(new doc.defaultView.CustomEvent('reader:read-period',{bubbles:true,detail:{tables,head,trigger:button}}));
   }
