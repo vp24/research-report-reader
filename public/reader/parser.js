@@ -480,6 +480,17 @@ function identifyProvider(text) {
   return "Research report";
 }
 
+// A masthead may print an issuer and parenthesized symbol instead of a star line.
+// Require a cover field immediately afterwards, not an incidental body/peer mention.
+function parenthesizedCoverIdentity(text) {
+  const lines=text.slice(0,8000).split('\n').map(l=>l.trim()).filter(Boolean);
+  const at=lines.findIndex(l=>/^Morningstar (?:Equity Analyst|Equity Research|Quantitative Equity) Report(?:\s*[|·]|$)/i.test(l));
+  if(at<0 || !/^(?:Report (?:as of|date)|Reporting Currency|Trading Currency|Last Price|Fair Value Estimate)\b/i.test(lines[at+2]||''))return null;
+  const match=lines[at+1]?.match(/^([\p{L}\p{N}][\p{L}\p{M}\p{N} .,'’&/+()‐–-]{1,99}?)\s+\(([A-Z0-9][A-Z0-9.-]{0,14})\)$/u);
+  if(!match || /^(?:report|reporting currency|trading currency|financials?|valuation|price|fair value estimate|per share|earnings per share|revenue)$/i.test(match[1]))return null;
+  return {title:match[1].trim(),ticker:match[2]};
+}
+
 function extractTitle(text, metadata = {}) {
   const reportIdentity = text.slice(0, 30_000).match(
     /^(.+?)\s+([A-Z][A-Z0-9.-]{0,7})\s+(?:Q{1,5}|[★]{1,5})\s+\d{1,2}\s+[A-Z][a-z]{2,8}\s+20\d{2}/m
@@ -844,7 +855,7 @@ function metricFromTable({model,table:selectedTable,row,id,label,unit,sourcePage
       ...column,
       value: row.values[index] ?? null,
       sourcePage: row.sourcePage || selectedTable.sourcePage || sourcePage || null,
-      sourceLabel: row.label,
+      sourceLabel: row.label,sourceTableId:selectedTable.id,sourceSection:selectedTable.title,
       ...cellEvidence(row,index),
       basis: row.basis || accountingBasis(row.label,selectedTable.basis || selectedTable.unitContext),
       validation: row.cellValidation?.[index] || row.validation || 'not independently validated',
@@ -874,7 +885,7 @@ function revisionMetric(table,row,id,label,unit,sourcePage=null){
     sourceUnit: row.unit || unitFor(row.label) || null,
     modelDate:table.asOf || null,priorModelDate:table.priorAsOf || null,fiscalEnd:table.fiscalYearEnd || null,
     sources:[{tableId:table.id,rowKey:row.key,page:row.sourcePage || table.sourcePage || sourcePage}],
-    pairSources:Object.fromEntries(pairs.map(({year})=>[year,{page:row.sourcePage || table.sourcePage || sourcePage,bounds:row.bounds || null,current:cellEvidence(row,table.columns.findIndex(c=>c.year===year&&c.variant==='current')),prior:cellEvidence(row,table.columns.findIndex(c=>c.year===year&&c.variant==='prior')),validation:row.validation,modelDate:table.asOf || null,priorModelDate:table.priorAsOf || null}])),
+    pairSources:Object.fromEntries(pairs.map(({year})=>[year,{sourceTableId:table.id,sourceSection:table.title,page:row.sourcePage || table.sourcePage || sourcePage,bounds:row.bounds || null,current:cellEvidence(row,table.columns.findIndex(c=>c.year===year&&c.variant==='current')),prior:cellEvidence(row,table.columns.findIndex(c=>c.year===year&&c.variant==='prior')),validation:row.validation,modelDate:table.asOf || null,priorModelDate:table.priorAsOf || null}])),
     sourcePage: row.sourcePage || table.sourcePage || sourcePage || null,
     sourceLabel: row.label,
     sourceBounds: row.bounds || null,
@@ -1267,8 +1278,9 @@ export function analyzeReport(rawText, savedPreferences = {}, metadata = {}) {
   const workingText = contentBeforeDisclosures(cleaned);
   const analysisText = contentBeforeDisclosures(stripPageFurniture(cleaned));
   const provider = identifyProvider(workingText);
-  let title = extractTitle(workingText, metadata);
-  const ticker = extractTicker(workingText, title);
+  const printed=parenthesizedCoverIdentity(workingText);
+  let title = printed?.title || extractTitle(workingText, metadata);
+  const ticker = printed?.ticker || extractTicker(workingText, title);
   if (ticker) {
     const withoutTicker = title
       .replace(new RegExp(`\\s*\\(${escapeRegExp(ticker)}\\)\\s*$`, "i"), "")

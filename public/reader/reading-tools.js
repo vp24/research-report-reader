@@ -32,7 +32,7 @@ export function installTableNavigation(root) {
       const table = region.querySelector('table');
       const headings = [...(table?.querySelector('thead tr')?.children || [])].slice(1);
       if (!headings.length) return;
-      const labels = headings.map(cell => [...cell.childNodes].map(node => node.textContent.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' '));
+      const labels = headings.map(cell => [...(cell.querySelector('.period-name-link')||cell).childNodes].map(node => node.textContent.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' '));
       region.id ||= `report-table-${++regionId}`;
       region.tabIndex = 0;
       region.setAttribute('role', 'region');

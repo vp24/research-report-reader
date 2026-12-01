@@ -1,5 +1,6 @@
 // All years is the default. Filtering the existing cells preserves their values,
 // source links, revision variants and the output of copy/save.
+import {linkPeriodHeadings} from './period-reader.js';
 let nextScope=0;
 export function tagYear(cell,year){cell.dataset.fiscalYear=year==null?'':String(year);return cell;}
 export function addYearFocus(root,insertBefore=null){
@@ -29,6 +30,7 @@ export function addYearFocus(root,insertBefore=null){
    b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',row.dataset.seriesLabel+' · '+(table.dataset.seriesGroup||'Financial table')+(row.dataset.seriesContext?' · '+row.dataset.seriesContext:'')+' · Read all periods');
    name.replaceWith(b);b.addEventListener('click',()=>openMetric(b,row));
  }
+ linkPeriodHeadings(root,tables);
  label.hidden=years.length<2;control.append(reader,label,status,reset);root.insertBefore(control,insertBefore || root.firstChild);
  const scope=++nextScope;
  const groups=tables.map((table,index)=>{
@@ -39,7 +41,7 @@ export function addYearFocus(root,insertBefore=null){
  const ids=groups.map(g=>g.region.id).join(' ');select.setAttribute('aria-controls',ids);reset.setAttribute('aria-controls',ids);
  function apply(){
    const year=select.value;reset.hidden=!year;
-   status.textContent=year?'Showing FY '+year+' wherever the report prints it.':'Actuals and forecasts as printed.';
+   status.textContent=(year?'Showing FY '+year+'. ':'')+(years.length?'Tap a metric for all periods, or a year or quarter for its figures.':'Actuals and forecasts as printed.');
    for(const {table,region,note,cells} of groups){
      const found=!year||cells.some(c=>c.dataset.fiscalYear===year);
      for(const c of cells)c.hidden=Boolean(year&&c.dataset.fiscalYear!==year);

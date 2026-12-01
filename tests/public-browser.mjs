@@ -106,7 +106,9 @@ try{
  const anyQuarter=page.locator('#argus-report-view td[aria-label*="2041 Q1:"]').first();
  await anyQuarter.waitFor({state:'attached'});
  await anyQuarter.evaluate(e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
- assert.ok(await page.locator('#argus-forecasts').getByRole('columnheader',{name:'2041 Q1 · Type unclear',exact:true}).isVisible());
+ const unclearHeader=page.locator('#argus-forecasts').getByRole('columnheader',{name:'2041 Q1 · Type unclear',exact:true});
+ assert.ok(await unclearHeader.isVisible());
+ assert.ok(await unclearHeader.getByRole('button',{name:'2041 Q1 · Type unclear · Read figures for this period',exact:true}).isVisible());
  assert.equal(await quarterCell('Q1').innerText(),'10.01');assert.equal(await quarterCell('Q2').innerText(),'Not captured');
  assert.equal(await quarterCell('Q3').innerText(),'Review');await quarterCell('Q3').click();
  await page.waitForFunction(()=>document.querySelector('#source-viewer').dataset.renderedPage==='1');

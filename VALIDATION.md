@@ -1,19 +1,23 @@
-# Release checks — 4.10.0
+# Release checks — 4.11.0
 
-Tested November 30, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+Tested December 1, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
 
 ## What was verified
 
 | Check | Result | What it establishes |
 |---|---:|---|
-| Unit and packaging tests | 58 passed | Source units, actual/forecast boundaries, current/prior, missing and ambiguous values, session identity, grouping, vendor file hashes and release contents. Generated PDFs challenge split tables, conflicting units/editions, repeated or reordered headings, missing fields, and summary versus series values. |
+| Unit and packaging tests | 63 passed | Source units, actual/forecast boundaries, current/prior, missing and ambiguous values, session identity, grouping, vendor file hashes and release contents. Generated PDFs challenge split tables, conflicting units/editions, repeated or reordered headings, missing fields, and summary versus series values. |
 | Generated PDFs, real Chromium | 13 passed | A 320px viewport can reach every period, open its original evidence, download matching text, add three same-named Argus files without confusing them, choose one fiscal year and restore all years, inspect a split revision, identify a scan versus an unsupported file, and clear on refresh. No licensed PDFs needed. |
 | Original handoff regressions | 88 passed | The original suite was run against the current parser and bundled engine using the 24 reference PDFs: Morningstar plus Argus Analyst, A6 and Options for six issuers. |
 | Independent source checks | 10 passed | Six Argus categorical comparisons with independent Poppler text, non-USD layout, and cross-page revisions, a real chart with one label removed or an unfamiliar color, and independent printed-location checks. |
 | Real-report reading flows | 17 passed | All priority fields together, all eight years in the PayPal example, individual source cells, correct original PDF page, separate per-figure dates, annual/quarterly year focus, staged Argus updates and session switching. |
 | Real-report Chromium flows | 21 passed | 320/390/1440px layouts, import and completion, report switching, offline screen, no report uploads, cookies or storage entries. |
 
-Across the six suites above, 207 checks passed. The additional phone suite exercises 16 scenarios per engine (Android Chromium and iPhone WebKit profiles). It checks the opening estimate and reachability of both ends of a table, the exact tapped metric and edition, matching PDF pages, the separate Analyst/A6 prices, finding a quoted number, returning to a filtered report, and that a new one includes all its years. It also checks Back, narrow/landscape layouts, link-only sharing and session cleanup. GitHub Actions runs both engines; the private corpus is tested locally.
+Across the six suites above, 212 checks passed. The additional phone suite exercises 22 scenarios per engine (Android Chromium and iPhone WebKit profiles). It checks the opening estimate and reachability of both ends of a table, the exact tapped metric and edition, matching PDF pages, the separate Analyst/A6 prices, finding a quoted number, returning to a filtered report, and that a new one includes all its years. It also checks Back, narrow/landscape layouts, link-only sharing and session cleanup. GitHub Actions runs both engines; the private corpus is tested locally.
+
+The period-reading check opened all 24 reference PDFs. Eighteen had fiscal tables. Across 426 period selections in the rendered UI, all 3,052 displayed cells matched their underlying table cells and source pages; 668 distinct cells in that view also matched independently transcribed printed values. The six Options reports did not acquire synthetic fiscal periods. An independent match requires the source type, table, page, printed metric and period to agree. These counts overlap the parser regressions below.
+
+On a 390px phone, the JPMorgan quarterly table still used 632px of width after filtering to a fiscal year. A quarter heading now opens those figures without horizontal scrolling. The PayPal FY 2026 sheet shows 18 figures from five priority sections, including both versions of the revenue and net-income revisions. The phone scenarios check source-page navigation, focus return, all-years availability, zero, missing and ambiguous values, duplicate labels, financial units and dates on generated PDFs.
 
 In a 390px-wide Chromium comparison, opening the JPMorgan Analyst and A6 PDFs separately used to create two entries. The new picker offered attachment and kept one entry with two originals. Returning to the 22-page PayPal report previously reread all 22 pages before display; it now rereads zero. All 24 source snapshots matched before and after a cached return. Other tests exercised an overlapping selection, a renamed PDF, choosing between multiple editions, Back/cancel, reset, a conflicting exchange and explicit grouping with per-source exchange labels.
 
@@ -24,7 +28,7 @@ An independent Poppler position check located **952 printed figures in 12 origin
 ## Repeat it
 
 - After installing development dependencies, run `npm test` and `npm run test:public`. The latter requires Playwright Chromium (`npx playwright install chromium` or `CHROMIUM_EXECUTABLE_PATH` pointing at a Chromium executable). GitHub runs these on pushes and pull requests to main once the repository is published and Actions enabled. It also builds the website ZIP.
-- For private source validation, set `READER_HANDOFF` to the directory with `corpus-manifest.json`, `table-goldens.json` and its reports directory. Run `npm run test:corpus`. Add an unfamiliar issuer by adding files to the private manifest and independently reading its expected table headers, page numbers and row values. No code changes are needed to add a regression case.
+- For private source validation, set `READER_HANDOFF` to the directory with `corpus-manifest.json`, `table-goldens.json` and its reports directory. Run `npm run test:corpus`. With Chromium installed, `npm run test:period:corpus` verifies the rendered period sheet against the same private inputs. Add an unfamiliar issuer by adding files to the private manifest and independently reading its expected table headers, page numbers and row values. No code changes are needed to add a regression case.
 - Set `READER_CORPUS` to the private **PDF directory** for `npm run test:source`, `npm run test:reading` and `npm run test:browser`. These focused tests exercise the existing handoff cases. The source accuracy check also needs Poppler's pdftotext. Real PDF inputs are not necessary to build or publish the site.
 
 ## Practical limits

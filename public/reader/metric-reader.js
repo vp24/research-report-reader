@@ -1,6 +1,6 @@
 // A different view of the same source cells. No series is recalculated, rounded,
 // reclassified, or limited to the currently visible fiscal-year filter.
-import {periodLabel} from './report-periods.js';
+import {readCell,specified} from './reading-cell.js';
 
 export function installMetricReader(doc, onSource) {
   const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
@@ -24,24 +24,16 @@ export function installMetricReader(doc, onSource) {
     // A revision table's last header row contains just the period variants.
     const offset=headers.length===cells.length?0:1;
     const rowUnit=row.cells[0]?.querySelector('.metric-unit')?.textContent?.trim();
-    const proofFor=td=>td.dataset.evidence ? JSON.parse(td.dataset.evidence) : {};
-    const proofs=cells.map(proofFor);
-    const specified=v=>v!=null && v!=='' && v!=='not specified' && v!=='unspecified';
+    const entries=cells.map((td,i)=>readCell(td,headers[i+offset]));
+    const proofs=entries.map(e=>e.p);
     const units=[...new Set(proofs.map(p=>p.unit).filter(specified))];
     const bases=[...new Set(proofs.map(p=>p.basis).filter(specified))];
     const dates=[...new Set(proofs.map(p=>p.modelDate).filter(specified))];
     context.textContent=[table.dataset.seriesGroup,units.length===1?(rowUnit || units[0]):(units.length===0?rowUnit:null),bases.length===1?bases[0]:null,dates.length===1?'Model '+dates[0]:null].filter(Boolean).join(' · ');
     for(const [i,td] of cells.entries()){
-      const proof=proofs[i],h=headers[i+offset];
-      const rev=proof.variant==='current'||proof.variant==='prior'||td.classList.contains('revision-prior-column')||td.classList.contains('revision-current-column');
-      const period=(rev?td.dataset.fiscalYear:proof.period) || h?.querySelector('.metric-period')?.textContent || h?.textContent?.split(' · ')[0] || td.dataset.fiscalYear || 'Period not specified';
-      const kind=rev?((proof.variant==='prior'||td.classList.contains('revision-prior-column'))?'Previous forecast':'Current forecast'):proof.kind?periodLabel(proof.kind):h?.querySelector('.metric-period-label')?.textContent || '';
+      const {p:proof,period,kind,revision:rev,value,canOpen}=entries[i];
       const details=[kind,proof.estimateSource,rev||dates.length>1?proof.modelDate:null,units.length>1?proof.unit:null,bases.length>1?proof.basis:null].filter(specified).join(' · ');
-      const displayed=[...td.childNodes].map(n=>n.nodeType===3||n.nodeName==='MARK'?n.textContent:'').join('').trim();
-      // Never turn an ambiguous or unassigned value into an asserted number.
-      const ambiguous=proof.validation==='review-alignment'||/^Ambiguous/i.test(proof.status||'');
-      const value=ambiguous?'Review':displayed==='Review'||displayed==='Not captured'?displayed:displayed==='·'?'Not in source row':proof.raw!=null?String(proof.raw):displayed||'Not captured';
-      const item=el('li'),canOpen=Boolean(td.dataset.sourceType&&td.dataset.sourcePage);
+      const item=el('li');
       if(i>0&&proof.kind==='forecast'&&proofs[i-1].kind==='actual')item.className='series-forecast-start';
       const line=el(canOpen?'button':'div','metric-line');if(canOpen)line.type='button';
       const left=el('span','series-period'),right=el('span','series-value');
