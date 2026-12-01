@@ -1,3 +1,10 @@
+# 4.11.0 — December 1, 2026
+
+- Tap a fiscal year or quarter heading to read the figures for that period vertically. Morningstar shows the priority groups and dated revisions together. Argus separates annual and quarterly figures; a historical header opens only its Analyst or A6 table. Tables still open with all years, and the existing metric view still shows the full series.
+- The period view names the company, source, and report date. Values open their original evidence; Back returns to the same period and then the same place in the table. The evidence panel now names the source table when it is recorded.
+- Recognize a company and symbol printed in parentheses directly under the Morningstar masthead and followed by a cover field, even when the downloaded file has a generic name.
+- Preserve the printed value and accounting or forecast context even if there is no page to link. No new calculations, accounts, uploads or persistent storage.
+
 # 4.10.0 — November 30, 2026
 
 - Add an Argus PDF from the ordinary file picker. Related sources can be attached to the open company report or kept separate. A renamed copy does not create a duplicate. Different editions of the same source never replace one another; if several entries could match, choose between their dated originals.

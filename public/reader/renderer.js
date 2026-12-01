@@ -2,6 +2,7 @@ import {pdfHash} from './session-api.js';
 import {createModelCache,planArgusIntake,sourceQuote} from './session-reading.js';
 import {createRelatedArgusDialog} from './related-argus.js';
 import {installMetricReader,installReadingBack} from './metric-reader.js';
+import {installPeriodReader} from './period-reader.js';
 import {quotedValue} from './quoted-value.js';
 import {addYearFocus,tagYear} from './year-focus.js';
 import {groupColumns,columnIdentity,periodLabel,unitLabel} from './report-periods.js';
@@ -79,8 +80,9 @@ const refs = {
 
 const sourceViewer = createSourceViewer(pdfjsLib, document.getElementById('source-viewer'));
 const metricReader = installMetricReader(document, openEvidence);
+const periodReader = installPeriodReader(document, openEvidence,()=>refs.workspaceTitle.textContent);
 const relatedArgus=createRelatedArgusDialog(document);
-installReadingBack(window, [relatedArgus.dialog,metricReader.dialog,document.getElementById('source-viewer')]);
+installReadingBack(window, [relatedArgus.dialog,metricReader.dialog,periodReader.dialog,document.getElementById('source-viewer')]);
 const reportFinder = createReportFinder(refs.workspace, () => currentMode === 'argus' ? refs.argusReportView : refs.reportView);
 installSectionNavigation(refs.workspace);
 
@@ -416,7 +418,7 @@ async function refreshLibrary() {
 }
 
 function showEmptyState() {
-  sourceViewer.close(); metricReader.close(); reportFinder.reset();
+  sourceViewer.close(); metricReader.close(); periodReader.close(); reportFinder.reset();
   sourceDocuments = [];
   document.getElementById("find-report").hidden = true;
   currentReport = null;
@@ -528,7 +530,7 @@ function columnClasses(column, index, columns) {
 
 function periodHeader(column, index, columns) {
   const header = make("th", `metric-period-header ${columnClasses(column, index, columns)}`);
-  header.scope = "col";tagYear(header,column.year);header.dataset.periodType=column.period || "";
+  header.scope = "col";tagYear(header,column.year);header.dataset.printedPeriod=column.label||'';header.dataset.periodType=column.period || "";
   header.append(
     make("span", "metric-period", column.label || "—"),
     make("small", "metric-period-label", periodLabel(column.period))
@@ -540,6 +542,7 @@ function describeMetricRow(row,metric){
   row.dataset.seriesLabel=metric.label;
   if(metric.contextNote)row.dataset.seriesContext=metric.contextNote;
   if(metric.modelDate)row.dataset.seriesDate=metric.modelDate;
+  if(metric.fiscalEnd)row.dataset.seriesFiscalEnd=metric.fiscalEnd;
   if(metric.sourcePages?.length)row.dataset.seriesPages=metric.sourcePages.join(', ');
   if(metric.conflicting)row.dataset.seriesConflict='true';
 }
@@ -550,15 +553,16 @@ function appendMetricUnit(label, metric) {
 }
 
 function attachEvidence(cell,evidence){
-  if(!evidence.sourcePage)return cell;
   const parsed=financialValue(evidence.raw),states={'source-missing':'The report prints a dash or N/A','not-captured':'No value extracted; verify the original','not-meaningful':'Not meaningful (as reported)','nil':'Nil (as reported)','unresolved':'Unresolved format; preserved as printed','number':'Numeric format recognized; check the original','range':'Range preserved; check the original'};
   const status=evidence.validation==='review-alignment'?'Ambiguous row alignment; do not rely on a year assignment':states[parsed.status] || parsed.status;
+  cell.dataset.evidence=JSON.stringify({...evidence,status});
+  if(!evidence.sourcePage)return cell;
   cell.tabIndex=0;cell.setAttribute('role','button');cell.setAttribute('aria-label',`${evidence.metric}, ${evidence.period}: ${cell.textContent}. View source.`);
-  cell.dataset.sourceType='morningstar';cell.dataset.sourcePage=evidence.sourcePage;cell.dataset.evidence=JSON.stringify({...evidence,status});
+  cell.dataset.sourceType='morningstar';cell.dataset.sourcePage=evidence.sourcePage;
   return cell;
 }
 
-function renderMetricGroup(group) {
+function renderMetricGroup(group,report) {
   const section = make("section", `key-metric-group key-group-${group.id}`);
   const columns = groupColumns(group);
   const heading = make("div", "key-group-heading");
@@ -577,7 +581,7 @@ function renderMetricGroup(group) {
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", `${group.title}: scroll horizontally for all years`);
   const table = make("table", "compact-model-table key-metrics-table");
-  table.dataset.seriesGroup=group.title;
+  table.dataset.seriesGroup=group.title;table.dataset.seriesSource="Morningstar";if(report.reportDate)table.dataset.seriesReportDate=report.reportDate;
   table.style.setProperty("--period-count", String(columns.length));
   const thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
@@ -603,7 +607,7 @@ function renderMetricGroup(group) {
       const cell=make("td", `${columnClasses(column, index, columns)}${value === "—" ? " missing-value" : ""}`, value);
       tagYear(cell,column.year);
       if (!point) cell.setAttribute("aria-label","This period is not in the source row");
-      if(point)attachEvidence(cell,{metric:point.sourceLabel || metric.label,period:column.label,kind:column.period,raw:point.value,sourcePage:point.sourcePage,sourceBounds:point.sourceBounds,sourcePrecision:point.sourcePrecision,validation:point.validation,basis:point.basis,unit:metric.sourceUnit || {usdMillions:'USD millions',usdPerShare:'USD per share',percent:'%',multiple:'×'}[metric.unit] || metric.unit,modelDate:point.modelDate});
+      if(point)attachEvidence(cell,{metric:point.sourceLabel || metric.label,tableId:point.sourceTableId,section:point.sourceSection,reportDate:report.reportDate,period:column.label,kind:column.period,raw:point.value,sourcePage:point.sourcePage,sourceBounds:point.sourceBounds,sourcePrecision:point.sourcePrecision,validation:point.validation,basis:point.basis||metric.basis,estimateSource:point.estimateSource,unit:metric.sourceUnit || {usdMillions:'USD millions',usdPerShare:'USD per share',percent:'%',multiple:'×'}[metric.unit] || metric.unit,modelDate:point.modelDate});
       row.append(cell);
     });
     tbody.append(row);
@@ -614,9 +618,9 @@ function renderMetricGroup(group) {
   return section;
 }
 
-function renderRevisionTable(revisions) {
+function renderRevisionTable(revisions,report) {
   const table = make("table", "compact-model-table revision-table");
-  table.dataset.seriesGroup="Forecast revisions";
+  table.dataset.seriesGroup="Forecast revisions";table.dataset.seriesSource="Morningstar";if(report.reportDate)table.dataset.seriesReportDate=report.reportDate;
   const years = [...new Set(revisions.metrics.flatMap((metric) => metric.pairs.map((pair) => pair.year)))];
   table.style.setProperty("--revision-year-count", String(years.length));
   const thead = document.createElement("thead");
@@ -627,7 +631,7 @@ function renderRevisionTable(revisions) {
   yearRow.append(metricHeader);
   years.forEach((year, index) => {
     const header = make("th", `revision-year-group${index ? "" : " revision-first-year"}`, year);
-    header.colSpan = 2;tagYear(header,year);
+    header.colSpan = 2;tagYear(header,year);header.dataset.printedPeriod=year;
     header.scope = "colgroup";
     yearRow.append(header);
   });
@@ -656,7 +660,7 @@ function renderRevisionTable(revisions) {
         const validation=proof.validation || metric.validation;
         const value=!pair?'·':validation==='review-alignment'?'Review':pair[variant]==null?'Not captured':formatModelValue(pair[variant],metric.unit,true);
         const cell=tagYear(make('td',variant==='current'?`revision-current-column${index?'':' revision-first-year'}`:'revision-prior-column muted-cell',value),year);
-        if(pair)attachEvidence(cell,{metric:metric.sourceLabel || metric.label,period:`${year} ${variant}`,variant,kind:'forecast revision',raw:pair[variant],sourcePage:proof.page || metric.sourcePage,sourceBounds:proof[variant]?.sourceBounds || proof.bounds || metric.sourceBounds,sourcePrecision:proof[variant]?.sourcePrecision || 'row',validation,basis:metric.basis,unit:metric.sourceUnit || metric.unit,modelDate:variant==='prior'?(proof.priorModelDate || metric.priorModelDate):(proof.modelDate || metric.modelDate)});
+        if(pair)attachEvidence(cell,{metric:metric.sourceLabel || metric.label,tableId:proof.sourceTableId,section:proof.sourceSection,reportDate:report.reportDate,period:`${year} ${variant}`,variant,kind:'forecast revision',raw:pair[variant],sourcePage:proof.page || metric.sourcePage,sourceBounds:proof[variant]?.sourceBounds || proof.bounds || metric.sourceBounds,sourcePrecision:proof[variant]?.sourcePrecision || 'row',validation,basis:metric.basis,unit:metric.sourceUnit || metric.unit,modelDate:variant==='prior'?(proof.priorModelDate || metric.priorModelDate):(proof.modelDate || metric.modelDate)});
         else cell.setAttribute('aria-label','This period is not in the source row');
         row.append(cell);
       }
@@ -704,7 +708,7 @@ function renderPriorityMetrics(report) {
     sourceTableIds.push(...group.metrics.flatMap(m=>(m.sources||[]).map(v=>v.tableId)));
   });
   const groupsHost = make("div", "key-metric-groups");
-  groups.forEach((group) => groupsHost.append(renderMetricGroup(group)));
+  groups.forEach((group) => groupsHost.append(renderMetricGroup(group,report)));
   refs.priorityGrid.append(groupsHost);
 
   if (important.revisions?.metrics?.length) {
@@ -722,7 +726,7 @@ function renderPriorityMetrics(report) {
     heading.append(headingCopy);
     for(const page of new Set(important.revisions.metrics.flatMap(m=>m.sourcePages || [m.sourcePage]).filter(Boolean)))heading.append(sourcePdfButton(page));
     const tableScroll = make("div", "revision-table-scroll");
-    tableScroll.append(renderRevisionTable(important.revisions));
+    tableScroll.append(renderRevisionTable(important.revisions,report));
     panel.append(heading, tableScroll);
     sourceTableIds.push(...important.revisions.metrics.flatMap(m=>(m.sources||[]).map(v=>v.tableId)));
     refs.priorityGrid.append(panel);
@@ -953,7 +957,7 @@ function renderReport(report) {
 
 
 function setLoadingDisabled(disabled) {
-  if (disabled) { sourceViewer.close(); metricReader.close(); reportFinder.close(); }
+  if (disabled) { sourceViewer.close(); metricReader.close(); periodReader.close(); reportFinder.close(); }
   document.getElementById('quick-open-pdf').disabled = disabled;
   document.getElementById("find-report").disabled = disabled;
   refs.reportLibrary.inert = disabled;

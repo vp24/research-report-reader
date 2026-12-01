@@ -6,7 +6,7 @@
 .metric-reader{box-sizing:border-box;padding:0;border:1px solid #d3dde5;border-radius:15px;width:min(34rem,calc(100% - 2rem));max-width:100%;height:min(40rem,85dvh);max-height:100%;color:#162b40;background:#fff;box-shadow:0 24px 90px #10273538;overflow:hidden}
 .metric-reader[open]{display:flex;flex-flow:column}.metric-reader::backdrop{background:#13223970}
 .metric-reader header{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1.15rem;border-bottom:1px solid #dbe3ea;gap:.75rem}.metric-reader h2{font:650 1.25rem/1.3 system-ui;margin:0}
-.metric-close{border:1px solid #c4d0da;border-radius:8px;background:#fff;color:#203d55;padding:.5rem 1rem;min-height:44px;font:600 .95rem/1 system-ui;cursor:pointer}
+.metric-close,.period-close{border:1px solid #c4d0da;border-radius:8px;background:#fff;color:#203d55;padding:.5rem 1rem;min-height:44px;font:600 .95rem/1 system-ui;cursor:pointer}
 .metric-picker{padding:.85rem 1.15rem .65rem;border-bottom:1px solid #dbe3ea;background:#f6f8fa}.metric-picker label{display:block;font:600 .85rem/1.3 system-ui;margin-bottom:.3rem;color:#34485a}.metric-picker select{display:block;width:100%;min-width:0;min-height:44px;font:500 1rem/1.3 system-ui;padding:.45rem .6rem;border:1px solid #aab9c6;border-radius:8px;background:#fff;color:inherit}.metric-series-context{margin:.4rem 0 0;font:.85rem/1.45 system-ui;color:#455a69;overflow-wrap:anywhere}
 .metric-list-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}.metric-series{margin:0;padding:0;list-style:none}.metric-series li{border-bottom:1px solid #e0e6eb}
 .metric-line{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;gap:.75rem;padding:.65rem 1.15rem;background:transparent;border:0;color:inherit;text-align:left;font:1rem/1.25 system-ui}.metric-line strong,.metric-line small{display:block}.series-period,.series-value{min-width:0;overflow-wrap:anywhere}.series-period strong{font-weight:600}.metric-line small{margin-top:.2rem;font-size:.8rem;line-height:1.35;color:#455b6d}.series-value{text-align:right;font-variant-numeric:tabular-nums}.series-value small{color:#22546c}button.metric-line{cursor:pointer}button.metric-line:hover{background:#f2f6f8}
@@ -76,3 +76,15 @@
 .related-argus-dialog header button{min-width:44px;padding:0;font:1.4rem system-ui}.related-argus-dialog footer{flex-wrap:wrap;margin-top:.6rem}.related-argus-dialog footer button{flex:1 1 auto}
 .related-argus-dialog #attach-related-argus{background:#173b54;border-color:#173b54;color:#fff}
 .related-argus-dialog #attach-related-argus:disabled{background:#e5ebf0;color:#4a5c69;border-color:#c2cbd4}
+
+.period-name-link{box-sizing:border-box;display:inline-flex;flex-direction:column;justify-content:center;align-items:inherit;max-width:100%;margin:0;padding:2px 0;border:0;border-radius:3px;background:transparent;color:inherit;text-align:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.period-name-link .metric-period,.argus-data-table .period-name-link,.revision-year-group .period-name-link{text-decoration:underline;text-decoration-color:#879ba9;text-underline-offset:3px}
+.period-name-link:hover,.period-name-link:focus-visible{color:#174864}.period-name-link:focus-visible{outline:2px solid #33769c;outline-offset:2px}
+.period-group-title{padding:.6rem 1.15rem .45rem;background:#f0f4f6;border-block:1px solid #dbe3e9}.period-group-title h3{margin:0;color:#293e50;font:650 .96rem/1.35 system-ui}
+.period-group-title small{display:block;margin-top:.16rem;font:.8rem/1.35 system-ui;color:#455a69}.period-group ul{padding:0;margin:0;list-style:none}.period-group li+li{border-top:1px solid #e0e6eb}
+.period-line .series-value{flex-shrink:0;max-width:48%}.period-line .period-edition{font-style:italic}.period-line .metric-conflict{color:#714b1a}
+@media(max-width:760px){.period-name-link{min-height:44px}.key-metrics-table .metric-period-header,.revision-table .revision-year-group,.argus-forecast-trend .argus-data-table thead th:has(.period-name-link){padding-block:1px}.period-group-title{padding-inline:1rem}}
+
+.reading-title{flex:1;min-width:0}.reading-company:not([hidden]){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:.12rem;color:#3b566a;font:600 .8rem/1.3 system-ui}
+.period-close{flex-shrink:0}
+#period-reader-context{display:flex;align-items:baseline;flex-wrap:wrap;gap:.15rem .6rem}.period-count{margin-inline-start:auto;white-space:nowrap}

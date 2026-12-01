@@ -1,6 +1,7 @@
 import {quotedValue} from './quoted-value.js';
 import {missingPageNote} from './pdf-document.js';
 import {addYearFocus,tagYear} from './year-focus.js';
+import {linkPeriodHeadings} from './period-reader.js';
 import { buildArgusPlainTextSummary } from "./argus-parser.js";
 
 import {tablePeriods,rowPeriod,periodLabel} from './report-periods.js';
@@ -65,13 +66,14 @@ function appendHighlights(parent, items = []) {
   parent.append(list);
 }
 
-function renderTable(table) {
+function renderTable(table, report) {
   const wrap = make("div", "argus-table-wrap");
   wrap.tabIndex = 0;
   wrap.setAttribute("role", "region");
   wrap.setAttribute("aria-label", `${table.title || "Financial table"}: scroll horizontally for all periods`);
   const tableNode = make("table", "argus-data-table");
   tableNode.dataset.seriesGroup=table.title || "Financial table";
+  if(report){tableNode.dataset.seriesSource=report.label||"Argus";if(report.reportDate)tableNode.dataset.seriesReportDate=report.reportDate;}
   const thead = make("thead");
   const headRow = make("tr");
   headRow.append(make("th", "", "Metric"));
@@ -80,6 +82,7 @@ function renderTable(table) {
     const {period,mixed}=periods[index];
     const suffix=mixed?' · By row':period==='forecast'?' · Est.':period==='actual'?' · Actual':period==='not specified'?' · Type unclear':'';
     const head=tagYear(make('th',period==='forecast'?'forecast-col':'',column+suffix),table.columnMeta?.[index]?.year);
+    head.scope="col";head.dataset.printedPeriod=column;
     head.dataset.periodType=mixed?'mixed':(period || '');
     if(!mixed&&period==='not specified')head.title='The PDF does not establish whether this period is actual or estimated.';
     headRow.append(head);
@@ -98,7 +101,8 @@ function renderTable(table) {
       if(periods[index].mixed){const m=rowPeriod(table,row,index);
         td.append(make('small','row-period',[periodLabel(m.period),m.estimateSource].filter(Boolean).join(' · ')));}
       if (cell) td.title = [cell.raw, cell.unit, cell.basis !== 'not specified' && cell.basis, cell.periodType, cell.modelDate && `Model ${cell.modelDate}`, cell.sourcePage && `Page ${cell.sourcePage}`, cell.validation].filter(Boolean).join(' · ');
-      if(cell?.sourcePage&&cell?.reportType){td.tabIndex=0;td.setAttribute('role','button');td.setAttribute('aria-label',`${row.label}, ${table.columns[index]}: ${displayed}. View source.`);td.dataset.sourceType=cell.reportType;td.dataset.sourcePage=cell.sourcePage;td.dataset.evidence=JSON.stringify({metric:row.label,period:table.columns[index],raw:cell.raw,unit:cell.unit,basis:cell.basis,kind:cell.periodType,estimateSource:cell.estimateSource,variant:cell.variant,modelDate:cell.modelDate,sourceBounds:cell.sourceBounds,sourcePrecision:cell.sourcePrecision,status:cell.validation==='review-alignment'?'Ambiguous alignment; verify the original':cell.status==='source-missing'?'The report prints a dash or N/A':cell.status==='nil'?'Nil (as reported)':cell.status==='not-meaningful'?'Not meaningful (as reported)':cell.status==='not-captured'?'No value extracted':cell.status==='unresolved'?'Unresolved format; preserved as printed':`${cell.status}; ${cell.validation}`});}
+      if(cell)td.dataset.evidence=JSON.stringify({metric:row.label,section:table.title,tableId:table.id,reportDate:report?.reportDate,period:table.columns[index],raw:cell.raw,unit:cell.unit,basis:cell.basis,kind:cell.periodType,estimateSource:cell.estimateSource,variant:cell.variant,modelDate:cell.modelDate,sourceBounds:cell.sourceBounds,sourcePrecision:cell.sourcePrecision,status:cell.validation==='review-alignment'?'Ambiguous alignment; verify the original':cell.status==='source-missing'?'The report prints a dash or N/A':cell.status==='nil'?'Nil (as reported)':cell.status==='not-meaningful'?'Not meaningful (as reported)':cell.status==='not-captured'?'No value extracted':cell.status==='unresolved'?'Unresolved format; preserved as printed':`${cell.status}; ${cell.validation}`});
+      if(cell?.sourcePage&&cell?.reportType){td.tabIndex=0;td.setAttribute('role','button');td.setAttribute('aria-label',`${row.label}, ${table.columns[index]}: ${displayed}. View source.`);td.dataset.sourceType=cell.reportType;td.dataset.sourcePage=cell.sourcePage;}
       tr.append(td);
     });
     tbody.append(tr);
@@ -115,7 +119,8 @@ function sourceTableDetails(table, report) {
   const left = make("div");
   left.append(make("strong", "", table.title), make("span", "", `${table.rows.length} extracted rows`));
   summary.append(left, sourcePill(report, table.sourcePage));
-  details.append(summary, renderTable(table));
+  const wrap=renderTable(table,report);
+  details.append(summary,wrap);linkPeriodHeadings(details,[wrap.querySelector('table')]);
   return details;
 }
 
@@ -154,7 +159,7 @@ function renderForecasts(bundle) {
     const block = make(kind === 'quarterly' ? 'details' : 'div', 'argus-forecast-trend');
     if (kind === 'quarterly') { block.open = true; block.append(make('summary', '', table.title)); }
     else block.append(make('h3', '', table.title));
-    block.append(sourcePill(report, table.sourcePage), renderTable(table));
+    block.append(sourcePill(report, table.sourcePage), renderTable(table, report));
     if (table.note) block.append(make('p', 'section-description', table.note));
     section.append(block);
   }
@@ -367,7 +372,7 @@ function renderSourceTables(bundle) {
   if (!tables.length) return null;
   const section = make("section", "argus-section");
   section.id = "argus-source-data";
-  section.append(sectionHeading("Complete extracted data", "Source tables", "Historical years are retained rather than shortened to fit the summary. Nil and unavailable values remain visible when extracted."));
+  section.append(sectionHeading("Complete extracted data", "Source tables", "Tap a year to read that table’s figures. Each table belongs to the PDF named beside it."));
   const list = make("div", "argus-source-table-list");
   tables.forEach(({ table, report }) => list.append(sourceTableDetails(table, report)));
   section.append(list);

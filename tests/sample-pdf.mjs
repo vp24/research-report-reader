@@ -57,3 +57,13 @@ export function continuedMorningstar({unit='EUR Bil',date='6 May 2036',overlap=f
  [[32,727,'Forecast Revisions as of 6 May 2036'],[253,727,'2036'],[32,710,'Prior data as of 9 Feb 2036'],[231,710,'Current'],[289,710,'Prior'],[32,684,'Revenue (EUR Bil)'],[234,684,'17.30'],[291,684,'19.10']],
  [[32,727,'Forecast Revisions as of 6 May 2036'],[253,727,'2037'],[32,710,'Prior data as of 9 Feb 2036'],[231,710,'Current'],[289,710,'Prior'],[32,684,'Revenue (EUR Bil)'],[234,684,'20.80'],[291,684,'--']]]);
 }
+
+// Two source PDFs can legitimately use the same row, period and page for different figures.
+export function historyExample(type) {
+ const quant=type==='a6',header=quant?'ARGUS A6 Report':'Argus Analyst Report';
+ return pdfFromPages([[[32,754,header],[32,725,'Imaginary Ferries'],[305,725,'(NYSE: IMFR)'],
+   [32,690,'Report Created '+(quant?'Nov 09, 2042':'Nov 02, 2042')],
+   [32,639,'Growth Analysis'],[241,620,'2040'],[322,620,'2041'],[403,620,'2042'],
+   [32,597,'Dividend'],[241,597,quant?'0.41':'0.11'],[322,597,quant?'0.42':'0.12'],[403,597,quant?'0.43':'0.13'],
+   [32,576,'Adjusted earnings'],[241,576,'(0.52)'],[322,576,'0.00'],[403,576,'1.36']]]);
+}
