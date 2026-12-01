@@ -1,9 +1,9 @@
-# Research Report Reader 4.9
+# Research Report Reader 4.10
 
 A public, static Morningstar and Argus PDF reader for phones and computers.
 It surfaces source financials, forecasts, targets and analyst reasoning, retaining
 historical years, units, actual/forecast labels and distinctions between sources.
-It does not generate an independent investment recommendation. Tap **Choose PDF files**. One Morningstar file or one to three Argus files for one company open directly. If you start with one Argus file, **Add another source** attaches the rest to the same report.
+It does not generate an independent investment recommendation. Tap **Choose PDF files**. One Morningstar file or one to three Argus files for one company open directly. If you start with one Argus PDF, tap **Add PDF** when you get another. For a matching company, choose **Add to this report** or **Open separately**. You can also use **Add another source** on the report. The reader shows each file’s own type and date. A renamed copy reopens the original; a different edition of the same source stays separate.
 
 All years open by default. On a phone, tap **View financials & forecasts**, then a metric name such as **Net income** for its full series. When the source explicitly separates actuals from estimates, wide tables start at that boundary; swipe to see earlier or later years. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
 
@@ -21,14 +21,14 @@ The `public/` directory in this repository contains the same deployable website.
 
 PDF bytes, parsed report data and comparison snapshots are kept in JavaScript
 memory only. Nothing is written to IndexedDB, localStorage, sessionStorage or
-cookies. Reports are not sent to a server. A different tab starts empty.
+cookies. Reports are not sent to a server. Returning to a recently read report reuses its verified figures in this tab. A different tab starts empty.
 Refresh, navigation or closing the tab ends the session. Clear session resets
 reports and releases source-viewer data and temporary original-PDF URLs.
 The browser can warn before leaving, but mobile browsers may discard a tab
 without warning. Original downloaded files are never changed by the app.
 
 A browser may cache the website's code; the service worker stores only a generic
-offline screen. No reports are cached. Cold-start offline use is not supported.
+offline screen. No reports are written to the browser cache. Cold-start offline use is not supported.
 Already displayed tables remain readable when connectivity drops.
 
 ## Development only

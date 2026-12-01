@@ -62,3 +62,17 @@
  .table-navigation .table-column-range{flex:1 1 160px;font-size:12px;line-height:1.4}.table-navigation .table-navigation-buttons{margin-left:auto;gap:4px}
  .table-navigation .table-navigation-buttons button{min-width:44px;min-height:44px}.year-focus-control .year-focus-note{font-size:12px}
 }
+
+.related-argus-dialog{box-sizing:border-box;width:min(27rem,calc(100% - 1.5rem));max-height:88dvh;padding:18px;border:1px solid #c9d5df;border-radius:14px;background:#fff;color:#172b3f;box-shadow:0 12px 44px #162c4333;overflow:auto}
+.related-argus-dialog::backdrop{background:#15283d73}
+.related-argus-dialog header,.related-argus-dialog footer{display:flex;gap:8px;align-items:center}
+.related-argus-dialog header{justify-content:space-between}.related-argus-dialog h2{margin:0;font:650 1.2rem/1.3 system-ui}
+.related-argus-dialog p{margin:.4rem 0 1rem;color:#47586a;font:.93rem/1.5 system-ui}
+.related-argus-dialog h3,.related-choice{margin:0 0 .25rem;font:600 .85rem/1.4 system-ui;color:#3b566a}
+.related-choice:not([hidden]){display:block}.related-choice select{display:block;box-sizing:border-box;margin-top:.35rem;max-width:100%;width:100%;min-height:44px;font-size:16px}
+.related-argus-dialog section{border-top:1px solid #dce2e8;padding:10px 0}
+.related-argus-dialog ul{margin:0;padding:0;list-style:none}.related-argus-dialog li{line-height:1.5;font-variant-numeric:tabular-nums}
+.related-argus-dialog button{min-height:44px;border:1px solid #bdc9d3;border-radius:8px;padding:0 12px;background:white;color:#25435a;font:600 .9rem system-ui}
+.related-argus-dialog header button{min-width:44px;padding:0;font:1.4rem system-ui}.related-argus-dialog footer{flex-wrap:wrap;margin-top:.6rem}.related-argus-dialog footer button{flex:1 1 auto}
+.related-argus-dialog #attach-related-argus{background:#173b54;border-color:#173b54;color:#fff}
+.related-argus-dialog #attach-related-argus:disabled{background:#e5ebf0;color:#4a5c69;border-color:#c2cbd4}

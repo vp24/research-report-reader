@@ -459,6 +459,7 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
     sourceSetGrid.append(card);
   });
   sourceSet.append(sourceSetGrid);
+  if(bundle.listingNote)sourceSet.append(make("p","source-page-gap",bundle.listingNote));
   for(const r of bundle.reports||[]){const gap=missingPageNote(r.textCoverage);if(gap){const note=make('p','source-page-gap',r.label+': '+gap);note.append(sourcePill(r,r.textCoverage.missingPages[0]));sourceSet.append(note);}}
   if (bundle.latestPrice != null) sourceSet.append(make("p", "argus-source-price", `Reported price: ${bundle.latestPrice} · ${bundle.latestPriceSource}${bundle.latestPriceReportDate ? ` · Report dated ${bundle.latestPriceReportDate}` : " · Report date not captured"}`));
   root.append(sourceSet);

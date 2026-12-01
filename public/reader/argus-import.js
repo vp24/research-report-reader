@@ -6,7 +6,7 @@ export function createArgusImporter({ pick, inspect, validate, commit }) {
   dialog.setAttribute('aria-labelledby', 'argus-import-title');
   dialog.innerHTML = `<header><div><h2 id="argus-import-title">Add Argus reports</h2><p>Add PDFs for <strong>one company</strong>, one at a time or together. One report is enough; adding the others is optional.</p></div><button type="button" data-close aria-label="Close Argus import">✕</button></header>
     <div class="argus-import-drop"><button type="button" id="argus-add-files">Choose PDFs</button><span>or drop PDFs here · up to three files</span><small>The app identifies each report automatically. No renaming or sorting needed.</small></div>
-    <p id="argus-import-company" aria-live="polite">Start with the Analyst report for forecasts and analyst reasoning.</p><p id="argus-date-warning" class="import-date-warning" hidden></p>
+    <p id="argus-import-company" aria-live="polite">Start with the Analyst report for forecasts and analyst reasoning.</p><p id="argus-date-warning" class="import-date-warning" hidden></p><p id="argus-listing-warning" class="import-date-warning" hidden></p>
     <div id="argus-import-slots"></div><p id="argus-import-error" role="alert" hidden></p>
     <footer><span id="argus-import-status" role="status">No files added</span><button type="button" data-close>Cancel</button><button type="button" id="argus-open-report" disabled>Open report</button></footer>`;
   document.body.append(dialog);
@@ -46,6 +46,7 @@ export function createArgusImporter({ pick, inspect, validate, commit }) {
     const bundle = documents.length ? validate(documents) : null;
     company.textContent = bundle ? [bundle.title,bundle.ticker && `(${bundle.ticker})`].filter(Boolean).join(' ') : 'Start with the Analyst report for forecasts and analyst reasoning.';
     const dates=(bundle?.reports || []).filter(r=>r.reportDate);const warning=dialog.querySelector('#argus-date-warning');warning.hidden=new Set(dates.map(r=>r.reportDate)).size<2;warning.textContent='These sources have different report dates: '+dates.map(r=>`${r.label}: ${r.reportDate}`).join(' · ')+'. Each source keeps its own date and forecasts.';
+    const listing=dialog.querySelector('#argus-listing-warning');listing.textContent=bundle?.listingNote||'';listing.hidden=!listing.textContent;
     status.textContent = message || (documents.length ? `${documents.length} of 3 report types added · ready to open` : 'No files added');
     addButton.textContent = documents.length ? 'Add more PDFs' : 'Choose PDFs';
     addButton.disabled = busy || documents.length === 3;
@@ -59,13 +60,14 @@ export function createArgusImporter({ pick, inspect, validate, commit }) {
     const token=generation;
     error.hidden=true;busy=true;render('Reading and identifying PDFs…');
     try {
-      if (documents.length+files.length>3) throw new Error('Keep one Analyst, one A6 and one Options report. Remove a file before adding another.');
+      if (files.length>3) throw new Error('Choose up to three Argus PDFs at a time.');
       const incoming=await inspect(files);
       if(token!==generation)return;
-      const candidate=[...documents,...incoming];
+      const fresh=incoming.filter(d=>!documents.some(old=>d.contentHash && d.contentHash===old.contentHash));
+      const candidate=[...documents,...fresh];
       const seen=new Set();
       for (const source of candidate) {
-        if (seen.has(source.type)) throw new Error('That report type is already added. Remove its current file first if you want to replace it.');
+        if (seen.has(source.type)) throw new Error('A different PDF of this report type is already here. Open the other edition separately.');
         seen.add(source.type);
       }
       validate(candidate); // Reject mixed companies before changing the staged selection.
@@ -115,7 +117,7 @@ export function createArgusImporter({ pick, inspect, validate, commit }) {
       if(initial.length)await add(initial);
       if(recordId&&token===generation){savedTypes=new Set(documents.map(d=>d.type));render();}
     },
-    reset: () => { generation++;busy=false;documents=[];savedTypes.clear();updateId=null;if(dialog.open)dialog.close();slots.replaceChildren();company.textContent='';status.textContent='';error.textContent='';error.hidden=true;const warning=dialog.querySelector('#argus-date-warning');warning.textContent='';warning.hidden=true; },
+    reset: () => { generation++;busy=false;documents=[];savedTypes.clear();updateId=null;if(dialog.open)dialog.close();slots.replaceChildren();company.textContent='';status.textContent='';error.textContent='';error.hidden=true;const warning=dialog.querySelector('#argus-date-warning');warning.textContent='';warning.hidden=true;const listing=dialog.querySelector('#argus-listing-warning');listing.textContent='';listing.hidden=true; },
     isOpen: () => dialog.open
   };
 }

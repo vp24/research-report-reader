@@ -1,3 +1,6 @@
+import {pdfHash} from './session-api.js';
+import {createModelCache,planArgusIntake,sourceQuote} from './session-reading.js';
+import {createRelatedArgusDialog} from './related-argus.js';
 import {installMetricReader,installReadingBack} from './metric-reader.js';
 import {quotedValue} from './quoted-value.js';
 import {addYearFocus,tagYear} from './year-focus.js';
@@ -76,7 +79,8 @@ const refs = {
 
 const sourceViewer = createSourceViewer(pdfjsLib, document.getElementById('source-viewer'));
 const metricReader = installMetricReader(document, openEvidence);
-installReadingBack(window, [metricReader.dialog, document.getElementById('source-viewer')]);
+const relatedArgus=createRelatedArgusDialog(document);
+installReadingBack(window, [relatedArgus.dialog,metricReader.dialog,document.getElementById('source-viewer')]);
 const reportFinder = createReportFinder(refs.workspace, () => currentMode === 'argus' ? refs.argusReportView : refs.reportView);
 installSectionNavigation(refs.workspace);
 
@@ -304,7 +308,6 @@ function reportMetadata(report) {
 }
 
 function argusMetadata(bundle) {
-  const analyst = bundle.analyst || bundle.options || null;
   const latestDate = bundle.reports
     .map((report) => report.reportDate)
     .filter(Boolean)
@@ -314,9 +317,9 @@ function argusMetadata(bundle) {
     ticker: bundle.ticker,
     provider: "Argus",
     reportDate: latestDate,
+    exchange: bundle.reports.find(r=>r.exchange)?.exchange || "",
     currentPrice: bundle.latestPrice || "",
-    rating: analyst?.rating || bundle.a6?.rating || "",
-    targetPrice: bundle.targetComparison?.analystTarget || bundle.targetComparison?.a6Target || "",
+    ...sourceQuote(bundle),
     analyst: bundle.analyst?.analyst || "",
     reportKinds: bundle.reports.map((report) => report.label).join(", "),
     reportCount: String(bundle.reports.length)
@@ -339,10 +342,11 @@ function libraryMeta(record) {
   const parts = [];
   const provider = String(record.provider || "").toLowerCase();
   if (provider === "argus") {
-    if (record.rating) parts.push(record.rating);
-    if (record.targetPrice) parts.push(`Target ${record.targetPrice}`);
+    const quote=[record.rating,record.targetPrice && `Target ${record.targetPrice}`].filter(Boolean).join(' · ');
+    if(quote)parts.push([record.quoteSource,quote].filter(Boolean).join(': '));
+    if(record.quoteDate)parts.push(record.quoteDate);
     if (record.reportCount) parts.push(`${record.reportCount} source${record.reportCount === "1" ? "" : "s"}`);
-    if (record.reportDate) parts.push(record.reportDate);
+    if (!quote && record.reportDate) parts.push(record.reportDate);
   } else {
     if (record.reportDate) parts.push(record.reportDate);
     if (record.fairValue) parts.push(`FVE ${record.fairValue}`);
@@ -391,6 +395,7 @@ function renderLibrary() {
     titleRow.append(make("span", "library-item-title", displayRecordName(record)));
     if (record.provider) titleRow.append(make("span", `library-provider-tag ${String(record.provider).toLowerCase() === "argus" ? "is-argus" : "is-morningstar"}`, record.provider));
     copy.append(titleRow, make("span", "library-item-meta", libraryMeta(record)));
+    item.title=[displayRecordName(record),libraryMeta(record)].filter(Boolean).join(' · ');
     const remove = make("button", "library-remove");
     remove.type = "button";
     remove.dataset.removeReportId = record.id;
@@ -974,19 +979,29 @@ function normalizeDocumentBytes(document) {
 
 // Only reuse objects actually produced by this tab's PDF extractor. Weak keys
 // release layouts when a staged import or the active report is discarded.
-const inspectedDocuments=new WeakSet(),argusParts=new WeakMap();
-function bundleFromDocuments(docs){
-  return combineParsedArgusReports(docs.map(doc=>{
-    if(!argusParts.has(doc))argusParts.set(doc,parseArgusDocument({...doc,fileName:doc.name,sourceType:'pdf'}));
-    return argusParts.get(doc);
-  }));
+const inspectedDocuments=new WeakSet(),models=new WeakMap(),modelCache=createModelCache();
+function modelFor(doc) {
+  if(!models.has(doc)) {
+    const model=doc.type==='morningstar'?analyzeReport(doc.rawText,preferences,{
+      title:cleanFileTitle(doc.name),fileName:doc.name,document:doc,sourceType:'pdf',capturedAt:new Date().toISOString()
+    }):parseArgusDocument({...doc,fileName:doc.name,sourceType:'pdf'});
+    models.set(doc,model);
+  }
+  return models.get(doc);
 }
+function bundleFromDocuments(docs){ return combineParsedArgusReports(docs.map(modelFor)); }
 async function extractDocuments(documents, providerHint = null, progress = setStatus) {
   const extracted = [];
   for (let index = 0; index < documents.length; index += 1) {
     if(inspectedDocuments.has(documents[index])){extracted.push(documents[index]);continue;}
     const document = normalizeDocumentBytes(documents[index]);
     if (document.bytes.byteLength > 60 * 1024 * 1024) throw new Error("Choose PDF files smaller than 60 MB each.");
+    const contentHash=await pdfHash(document.bytes);
+    const cached=modelCache.read(contentHash,document.name);
+    if(cached){
+      const inspected={...document,contentHash,type:cached.type};
+      models.set(inspected,cached.model);inspectedDocuments.add(inspected);extracted.push(inspected);continue;
+    }
     const arrayBuffer = isolatedArrayBuffer(document.bytes);
     const prefix = documents.length > 1 ? `File ${index + 1}/${documents.length} · ` : "";
     let layout;
@@ -998,7 +1013,7 @@ async function extractDocuments(documents, providerHint = null, progress = setSt
     if (!layout.textCoverage.readablePages) throw new Error('No selectable text was found in '+document.name+'. If this is a scan, choose the original downloadable report.');
     const detected = detectResearchDocument(trimmed);
     if(detected.type==='unknown')throw new Error(document.name+' is not recognized as a Morningstar equity report or an Argus Analyst, A6, or Options report. Choose the provider’s original PDF.');
-    const inspected={ ...document, ...layout, rawText: trimmed, type: detected.type };
+    const inspected={ ...document, ...layout, contentHash, rawText: trimmed, type: detected.type };
     inspectedDocuments.add(inspected);extracted.push(inspected);
   }
 
@@ -1047,7 +1062,7 @@ async function persistArgus(documents, existingRecord = null, updateId = null) {
   if (existingRecord) return existingRecord;
   if (!window.desktopApi?.importBundle) return null;
   setStatus("Opening Argus reports", "busy");
-  return window.desktopApi.importBundle({ updateId, documents: documents.map((document) => ({ name: document.name, bytes: document.bytes, sourceType: document.type })) });
+  return window.desktopApi.importBundle({ updateId, documents: documents.map((document) => ({ name: document.name, bytes: document.bytes, sourceType: document.type, reportDate:modelFor(document)?.reportDate,exchange:modelFor(document)?.exchange })) });
 }
 
 async function processDocuments(documents, providerHint = null, existingRecord = null, updateId = null) {
@@ -1062,12 +1077,7 @@ async function processDocuments(documents, providerHint = null, existingRecord =
 
     if (mode === "morningstar") {
       const document = extracted[0];
-      const parsedReport = analyzeReport(document.rawText, preferences, {
-        title: cleanFileTitle(document.name),
-        fileName: document.name, document,
-        sourceType: "pdf",
-        capturedAt: new Date().toISOString()
-      });
+      const parsedReport = modelFor(document);
       const savedRecord = await persistMorningstar(document, existingRecord);
       if (version !== sessionVersion) return false;
       rememberReadingPlace();
@@ -1087,6 +1097,31 @@ async function processDocuments(documents, providerHint = null, existingRecord =
       }
     } else {
       const bundle = bundleFromDocuments(extracted);
+      // A guided import already names its destination. For the main file picker
+      // and drag-and-drop, offer compatible editions before changing the session.
+      if(!providerHint && !existingRecord && !updateId && savedReports.some(r=>r.provider==='Argus')){
+        const incoming=extracted.map(d=>{
+          const m=modelFor(d);
+          return {hash:d.contentHash,type:d.type,title:m.title,ticker:m.ticker,exchange:m.exchange,reportDate:m.reportDate};
+        });
+        const plan=planArgusIntake(savedReports,incoming);
+        let choice=plan.existing?{record:plan.existing,additions:[]}:null;
+        if(!choice && plan.choices.length){
+          setStatus('Choose how to open');
+          const answer=await relatedArgus.ask(plan.choices,incoming,currentRecord?.id);
+          if(version!==sessionVersion)return false;
+          if(answer.kind==='cancel'){setStatus(currentRecord?'In this session':'Ready');return false;}
+          if(answer.kind==='existing')choice=answer.choice;
+        }
+        if(choice){
+          const id=choice.record.id, adding=new Set(choice.additions.map(d=>d.hash));
+          const base=currentRecord?.id===id?{record:currentRecord,documents:sourceDocuments}:await window.desktopApi.openSavedReport(id);
+          if(version!==sessionVersion)return false;
+          const ok=await processDocuments([...base.documents,...extracted.filter(d=>adding.has(d.contentHash))],'argus',adding.size?null:base.record,adding.size?id:null);
+          if(ok && version===sessionVersion)showToast(adding.size?'Added to the open Argus report.':'This PDF is already in this report.');
+          return ok;
+        }
+      }
       const savedRecord = await persistArgus(extracted, existingRecord, updateId);
       if (version !== sessionVersion) return false;
       rememberReadingPlace();
@@ -1102,6 +1137,12 @@ async function processDocuments(documents, providerHint = null, existingRecord =
     }
 
     if (version !== sessionVersion) return false;
+    if(currentRecord?.id)for(const d of extracted){
+      // Avoid a large temporary serialized model on a phone. Such PDFs still
+      // open in full and take the ordinary extraction path on a return visit.
+      if(d.bytes.byteLength<=8*1024*1024 && (d.rawText?.length||0)<=550000 &&
+         currentRecord.documents?.some(f=>f.hash===d.contentHash && f.name===d.name))modelCache.keep(d.contentHash,d.name,d.type,modelFor(d));
+    }
     await refreshLibrary();
     if (version !== sessionVersion) return false;
     setStatus(currentRecord ? "In this session" : "Session unavailable", currentRecord ? "ready" : "warning");
@@ -1232,6 +1273,7 @@ async function deleteSavedReport(id) {
   readingPlaces.delete(id);
   if (removedCurrent) currentRecord = null;
   await refreshLibrary();
+  modelCache.retain(savedReports);
   showToast("Report removed from this session.");
   if (removedCurrent) {
     if (savedReports.length) await readSavedReport(savedReports[0].id);
@@ -1298,7 +1340,7 @@ refs.emptyOpenArgus.addEventListener("click", (event) => {
 refs.chooseMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
 refs.chooseArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
 document.getElementById("quick-open-pdf").addEventListener("click", choosePdfFiles);
-document.getElementById("toolbar-add-report").addEventListener("click", () => mobileQuery.matches ? choosePdfFiles() : showProviderDialog());
+document.getElementById("toolbar-add-report").addEventListener("click", choosePdfFiles);
 refs.sidebarOpenMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
 refs.sidebarOpenArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
 
@@ -1420,7 +1462,7 @@ sidebar.addEventListener('click',e=>{if(mobileQuery.matches && e.target.closest(
 mobileQuery.addEventListener('change',()=>setSidebarCollapsed(mobileQuery.matches || preferredSidebar()));
 function resetSessionView() {
   sessionVersion++;
-  readingPlaces.clear();
+  readingPlaces.clear();modelCache.clear();relatedArgus.reset();
   savedReports = [];
   showEmptyState();
   for (const key of ['priorityGrid','factsGrid','sectionsList','sourceTableHost','tableTabs','argusReportView']) clear(refs[key]);

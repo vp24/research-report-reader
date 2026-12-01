@@ -1,6 +1,6 @@
 // One store per open tab. No storage, cookies, or network requests.
-const metadataFields=['title','ticker','provider','reportDate','modelAsOf','currentPrice','fairValue','priceFairValue','economicMoat','starRating','analyst','rating','targetPrice','reportKinds','reportCount'];
-const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(n=>n.toString(16).padStart(2,'0')).join('');
+const metadataFields=['title','ticker','exchange','provider','reportDate','modelAsOf','currentPrice','fairValue','priceFairValue','economicMoat','starRating','analyst','rating','targetPrice','quoteSource','quoteDate','reportKinds','reportCount'];
+export const pdfHash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const clone=value=>structuredClone(value);
 
 function chooseFiles(provider){
@@ -36,7 +36,7 @@ export function createSessionApi({onChange=()=>{},confirmRemoval=message=>window
    // Retain independent originals before PDF.js can transfer parser buffers.
    const bytes=new Uint8Array(document.bytes).slice();
    if(bytes.byteLength<5||bytes.byteLength>60*1024*1024||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw new Error('Choose valid PDF files smaller than 60 MB each.');
-   const hash=await digest(bytes);files.push({id:hash,hash,name:String(document.name||'Research report.pdf'),sourceType:document.sourceType || (provider==='Morningstar'?'morningstar':null),size:bytes.byteLength,bytes});
+   const hash=await pdfHash(bytes);files.push({id:hash,hash,name:String(document.name||'Research report.pdf'),sourceType:document.sourceType || (provider==='Morningstar'?'morningstar':null),reportDate:String(document.reportDate||''),exchange:String(document.exchange||''),size:bytes.byteLength,bytes});
   }
   if(new Set(files.map(f=>f.hash)).size!==files.length)throw new Error('The same PDF was selected twice.');
   const signature=provider+'|'+files.map(f=>f.hash).sort().join('|');
