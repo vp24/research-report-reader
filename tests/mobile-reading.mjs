@@ -87,7 +87,7 @@ try{
    mark('current and prior revisions retain separate dates, source pages, and the original missing marker; Close releases the detail view');
    await pick('#toolbar-add-report',sampleArgus('analyst'));await loaded();await open('#add-argus-sources');
    const current=await page.evaluate(async()=>(await window.desktopApi.listReports()).find(r=>r.provider==='Argus').id);await tap('#add-argus-sources');
-   await pick('#argus-add-files',sampleArgus('a6'),sampleArgus('options'));await page.waitForFunction(()=>document.querySelectorAll('#argus-import-slots .added').length===3);await tap('#argus-open-report');await loaded();
+   await pick('#argus-add-files',sampleArgus('analyst'),sampleArgus('a6'),sampleArgus('options'));await page.waitForFunction(()=>document.querySelectorAll('#argus-import-slots .added').length===3);await tap('#argus-open-report');await loaded();
    const entry=await page.evaluate(async id=>(await window.desktopApi.listReports()).find(r=>r.id===id),current);assert.equal(entry.documents.length,3);assert.equal(await count(),3);
    const targets=await page.locator('.argus-target-card').allInnerTexts();assert.match(targets[0],/1,200/);assert.match(targets[1],/1,320/);
    assert.match(targets[0],/Source price\s*\$1,125\.50/i);assert.match(targets[1],/Source price\s*N\/A/i);assert.doesNotMatch(targets[1],/1,125/);

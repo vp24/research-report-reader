@@ -1,3 +1,9 @@
+# 4.10.0 — November 30, 2026
+
+- Add an Argus PDF from the ordinary file picker. Related sources can be attached to the open company report or kept separate. A renamed copy does not create a duplicate. Different editions of the same source never replace one another; if several entries could match, choose between their dated originals.
+- Reopening a recently read report in the same tab reuses its verified figures and restores the reading position. Attachments, units, historical and forecast years, and PDF evidence stay intact. Clear session releases the saved reads.
+- Keep sidebar ratings, targets and dates together by source. If deliberately grouped originals name the same issuer and ticker but print different exchanges, show those exact listings in the reader and its text export.
+
 # 4.9.0 — November 30, 2026
 
 - On a phone, wide priority tables open at the boundary between actuals and estimates when the source identifies both. All years remain accessible. Tap a metric name to read every reported period; overlapping model editions retain their dates, page labels and warnings.

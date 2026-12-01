@@ -33,13 +33,13 @@ export function sampleMorningstar(){return pdfFromPages([
  [[32,750,'Morningstar Valuation Model Summary'],[32,705,'Financials as of 6 May 2036'],[234,705,'Actual'],[384,705,'Forecast'],
  ...series('Fiscal Year, ends 30 Jun',sampleYears,686),...series('Revenue (EUR Bil)',sampleRevenue,665),...series('Net Income (EUR Bil)',['0.90','0.87','0.79','(0.25)','--','1.02','1.18'],645)]
 ]);}
-export function sampleArgus(type) {
+export function sampleArgus(type,{date,exchange='NYSE',ticker='EXIQ',title='Example Instruments',target='$1,200.00'}={}) {
  const heads={analyst:'Argus Analyst Report',a6:'ARGUS A6 Report',options:'ARGUS Option Report'};
  const dates={analyst:'May 05, 2036',a6:'May 08, 2036',options:'May 12, 2036'};
- const rows=[[34,753,heads[type]],[34,727,'Example Instruments'],[310,727,'(NYSE: EXIQ)'],[34,700,'Report Created '+dates[type]],
+ const rows=[[34,753,heads[type]],[34,727,title],[310,727,'('+exchange+': '+ticker+')'],[34,700,'Report Created '+(date||dates[type])],
  [34,670,'This is an invented document generated exclusively for verifying the reader.'],
  [34,650,'Its values serve as software test inputs and do not describe an actual security.']];
- if(type==='analyst')rows.push([34,610,'ARGUS RATING: HOLD'],[34,581,'Market Overview'],[34,555,'Price'],[350,555,'$1,125.50'],[34,531,'Target Price'],[350,531,'$1,200.00']);
+ if(type==='analyst')rows.push([34,610,'ARGUS RATING: HOLD'],[34,581,'Market Overview'],[34,555,'Price'],[350,555,'$1,125.50'],[34,531,'Target Price'],[350,531,target]);
  if(type==='a6')rows.push([34,610,'Argus Rating: BUY'],[34,581,'Current Price'],[350,581,'N/A'],[34,555,'Target Price'],[350,555,'$1,320.00']);
  if(type==='options')rows.push([34,610,'Option Strategy Summary'],[34,581,'Strategy Risk Ranking: 10 of 12'],[34,555,'Covered Call'],[34,530,'Sold Call Strike Price'],[350,530,'$1,280.00']);
  return pdfFromPages([rows]);

@@ -1,5 +1,6 @@
 import {tablePeriods,rowPeriod} from './report-periods.js';
 import { cleanCapturedText } from "./parser.js";
+import {listingNote} from './session-reading.js';
 import { discoverTables, discoverTextTables, discoverMarketData } from './layout-tables.js';
 import { attachProvenance, compact, financialValue } from './financial-data.js';
 import { sourceFacts, sourceIdentity, readScores, statementsFromSections, discoverOptionTables } from './argus-source.js';
@@ -579,6 +580,7 @@ export function analyzeArgusBundle(documents = []) {
 export function combineParsedArgusReports(parsed) {
   const tickers = new Set(parsed.map(r => r.ticker?.toUpperCase()).filter(Boolean));
   if (tickers.size > 1) throw new Error('These PDFs describe different companies. Choose reports for one ticker.');
+  const venueNote=listingNote(parsed);
   if (new Set(parsed.map(r => r.type)).size !== parsed.length) throw new Error('Choose one report per Argus type. Different report dates are kept separate.');
   if (parsed.length > 1 && parsed.some(r => !r.ticker)) throw new Error('A ticker could not be verified in one PDF, so these reports cannot safely be combined.');
   const analyst = parsed.find((item) => item.type === REPORT_TYPES.analyst) || null;
@@ -595,6 +597,7 @@ export function combineParsedArgusReports(parsed) {
   const latestSource = priceSource(parsed);
   const bundle = {
     provider: "Argus",
+    listingNote:venueNote,
     title: identityWithTitle.title || "Argus research report",
     ticker: identityWithTicker.ticker || null,
     analyst,
@@ -640,6 +643,7 @@ export function buildArgusPlainTextSummary(bundle) {
   lines.push(`Reports loaded: ${bundle.reports.map((report) => `${report.label}${report.reportDate ? ` (${report.reportDate})` : ""}`).join(", ")}`);
   lines.push("");
   lines.push("ARGUS OVERVIEW");
+  if (bundle.listingNote) lines.push(bundle.listingNote);
   if (bundle.analyst) {
     lineIf(lines, "Analyst rating", bundle.analyst.rating);
     lineIf(lines, "Analyst target", bundle.analyst.targetPrice);

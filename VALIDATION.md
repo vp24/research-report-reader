@@ -1,4 +1,4 @@
-# Release checks — 4.9.0
+# Release checks — 4.10.0
 
 Tested November 30, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
 
@@ -6,16 +6,18 @@ Tested November 30, 2026. The website ZIP runs locally before deployment. Physic
 
 | Check | Result | What it establishes |
 |---|---:|---|
-| Unit and packaging tests | 51 passed | Source units, actual/forecast boundaries, current/prior, missing and ambiguous values, session identity, grouping, vendor file hashes and release contents. Generated PDFs challenge split tables, conflicting units/editions, repeated or reordered headings, missing fields, and summary versus series values. |
+| Unit and packaging tests | 58 passed | Source units, actual/forecast boundaries, current/prior, missing and ambiguous values, session identity, grouping, vendor file hashes and release contents. Generated PDFs challenge split tables, conflicting units/editions, repeated or reordered headings, missing fields, and summary versus series values. |
 | Generated PDFs, real Chromium | 13 passed | A 320px viewport can reach every period, open its original evidence, download matching text, add three same-named Argus files without confusing them, choose one fiscal year and restore all years, inspect a split revision, identify a scan versus an unsupported file, and clear on refresh. No licensed PDFs needed. |
 | Original handoff regressions | 88 passed | The original suite was run against the current parser and bundled engine using the 24 reference PDFs: Morningstar plus Argus Analyst, A6 and Options for six issuers. |
 | Independent source checks | 10 passed | Six Argus categorical comparisons with independent Poppler text, non-USD layout, and cross-page revisions, a real chart with one label removed or an unfamiliar color, and independent printed-location checks. |
 | Real-report reading flows | 17 passed | All priority fields together, all eight years in the PayPal example, individual source cells, correct original PDF page, separate per-figure dates, annual/quarterly year focus, staged Argus updates and session switching. |
 | Real-report Chromium flows | 21 passed | 320/390/1440px layouts, import and completion, report switching, offline screen, no report uploads, cookies or storage entries. |
 
-Across the six suites above, 200 checks passed. The additional phone suite exercises 11 scenarios per engine (Android Chromium and iPhone WebKit profiles). It checks the opening estimate and reachability of both ends of a table, the exact tapped metric and edition, matching PDF pages, the separate Analyst/A6 prices, finding a quoted number, returning to a filtered report, and that a new one includes all its years. It also checks Back, narrow/landscape layouts, link-only sharing and session cleanup. GitHub Actions runs both engines; the private corpus is tested locally.
+Across the six suites above, 207 checks passed. The additional phone suite exercises 16 scenarios per engine (Android Chromium and iPhone WebKit profiles). It checks the opening estimate and reachability of both ends of a table, the exact tapped metric and edition, matching PDF pages, the separate Analyst/A6 prices, finding a quoted number, returning to a filtered report, and that a new one includes all its years. It also checks Back, narrow/landscape layouts, link-only sharing and session cleanup. GitHub Actions runs both engines; the private corpus is tested locally.
 
-On the same 390 × 844 Chromium viewport at the top of each report, the first Argus annual data row in the JPMorgan example moved from 2,612 to 1,109 CSS pixels from the top. The first Morningstar financials row in the PayPal example moved from 1,442 to 1,202. These are layout measurements on two PDFs, not timing or extraction accuracy estimates.
+In a 390px-wide Chromium comparison, opening the JPMorgan Analyst and A6 PDFs separately used to create two entries. The new picker offered attachment and kept one entry with two originals. Returning to the 22-page PayPal report previously reread all 22 pages before display; it now rereads zero. All 24 source snapshots matched before and after a cached return. Other tests exercised an overlapping selection, a renamed PDF, choosing between multiple editions, Back/cancel, reset, a conflicting exchange and explicit grouping with per-source exchange labels.
+
+Previously, on the same 390 × 844 Chromium viewport at the top of each report, the first Argus annual data row in the JPMorgan example moved from 2,612 to 1,109 CSS pixels from the top. The first Morningstar financials row in the PayPal example moved from 1,442 to 1,202. These are layout measurements on two PDFs, not timing or extraction accuracy estimates.
 
 An independent Poppler position check located **952 printed figures in 12 original PDFs**, covering Morningstar priority metrics, current/prior revisions, and Argus Analyst annual/quarterly chart values. At 320px wide and 200% zoom, a browser test verifies that the selected figure actually scrolls into view. A separate local comparison matched **1,375 cells across 241 independently checked rows in 132 tables from 24 PDFs**. Their row labels, printed period columns and PDF page numbers matched the private reference data. This check overlaps some handoff regressions; it is not a percentage accuracy score. No report PDFs, customer information or private goldens are in the release or in Git history.
 

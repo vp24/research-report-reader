@@ -31,7 +31,10 @@ export function sourceIdentity(document) {
       && i.x + i.width > ticker.x - page.width * .5 && /[A-Za-z]{3}/.test(i.text)
       && !/Report|Argus|Morningstar|\b(?:NASDAQ|NYSE|NAS|NYS|NGS|NMS|AMEX):/.test(i.text));
     const title = candidates.sort((a, b) => b.height - a.height)[0];
-    if (title) return { title: title.text, ticker: compact(ticker.text).match(/:\s*([A-Z][A-Z0-9.-]*)/)[1], sourcePage: page.number };
+    if (title) {
+      const [,exchange,symbol]=compact(ticker.text).match(/([A-Z]+)\s*:\s*([A-Z][A-Z0-9.-]*)/);
+      return {title:title.text,ticker:symbol,exchange,sourcePage:page.number};
+    }
   }
   return {};
 }

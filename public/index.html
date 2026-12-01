@@ -55,7 +55,7 @@
           <div>
             <strong>This session only</strong>
             <span>PDFs stay in this tab. Refreshing or closing it clears the reports. Keep your original files.</span>
-            <small class="app-version">Web version 4.9</small>
+            <small class="app-version">Web version 4.10</small>
           </div>
         </div>
       </aside>
@@ -277,6 +277,14 @@
       </form>
     </dialog>
 
+    <dialog id="related-argus-dialog" class="related-argus-dialog" aria-labelledby="related-title" aria-describedby="related-help">
+      <header><h2 id="related-title"></h2><button id="cancel-related-argus" type="button" aria-label="Cancel">×</button></header>
+      <p id="related-help">You already have a report for this company in this tab. Each source keeps its own date, rating and target.</p>
+      <label class="related-choice" hidden>Choose an open report<select id="related-select"></select></label>
+      <section><h3>Already open</h3><ul id="related-kept"></ul></section>
+      <section><h3>Just selected</h3><ul id="related-incoming"></ul></section>
+      <footer><button id="attach-related-argus" type="button">Add to this report</button><button id="separate-related-argus" type="button">Open separately</button></footer>
+    </dialog>
     <div id="drop-overlay" class="drop-overlay" hidden>
       <div>
         <span>PDF</span>
