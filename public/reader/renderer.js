@@ -1,3 +1,4 @@
+import {fileSelectionProblem} from './start-screen.js';
 import {pdfHash} from './session-api.js';
 import {createModelCache,planArgusIntake,sourceQuote} from './session-reading.js';
 import {createRelatedArgusDialog} from './related-argus.js';
@@ -30,13 +31,10 @@ const refs = {
   openPdf: document.querySelector("#open-pdf"),
   sidebarOpenMorningstar: document.querySelector("#sidebar-open-morningstar"),
   sidebarOpenArgus: document.querySelector("#sidebar-open-argus"),
-  emptyOpenMorningstar: document.querySelector("#empty-open-morningstar"),
-  emptyOpenArgus: document.querySelector("#empty-open-argus"),
   fileInput: document.querySelector("#pdf-file"),
   providerDialog: document.querySelector("#provider-dialog"),
   chooseMorningstar: document.querySelector("#choose-morningstar"),
   chooseArgus: document.querySelector("#choose-argus"),
-  dropZone: document.querySelector("#drop-zone"),
   dropOverlay: document.querySelector("#drop-overlay"),
   librarySearch: document.querySelector("#library-search"),
   libraryProviderFilter: document.querySelector("#library-provider-filter"),
@@ -263,6 +261,7 @@ function setStatus(message, tone = "ready") {
   refs.statusPill.textContent = message;
   refs.statusPill.className = `status-pill ${tone}`;
   refs.statusPill.hidden = message === "Ready";
+  if(!refs.emptyState.hidden)document.getElementById("start-progress").textContent=tone==="busy"?message:"";
 }
 
 function titleWithTicker(report) {
@@ -426,7 +425,8 @@ function showEmptyState() {
   currentMode = null;
   currentRecord = null;
   currentFileName = "";
-  refs.emptyState.hidden = false;
+  const returned=setScreen("start");
+  if(returned)document.getElementById("start-guide").open=false;
   refs.reportView.hidden = true;
   refs.argusReportView.hidden = true;
   refs.reportMenu.hidden = true;
@@ -438,6 +438,7 @@ function showEmptyState() {
   renderLibrary();
   document.dispatchEvent(new CustomEvent("reader:reset"));
   refs.workspace.scrollTo({ top: 0, left: 0 });
+  if(returned)document.getElementById("start-files").focus({preventScroll:true});
 }
 
 function displayPhoneTicker(ticker) {
@@ -919,13 +920,14 @@ function renderReport(report) {
   document.getElementById("find-report").hidden = false;
   currentMode = "morningstar";
   currentArgusBundle = null;
-  refs.emptyState.hidden = true;
+  const firstOpen=setScreen("report");
   refs.argusReportView.hidden = true;
   refs.reportView.hidden = false;
   refs.reportMenu.hidden = false;
   refs.workspaceContext.textContent = "Morningstar equity analyst report";
   refs.workspaceTitle.textContent = titleWithTicker(report);
   displayPhoneTicker(report.ticker);
+  if(firstOpen)refs.workspaceTitle.focus({preventScroll:true});
   refs.providerBadge.textContent = `${report.provider} equity analyst report`;
   refs.tickerMark.textContent = report.ticker || libraryAvatar({ title: report.title });
   refs.reportTitle.textContent = titleWithTicker(report);
@@ -958,7 +960,6 @@ function renderReport(report) {
 
 function setLoadingDisabled(disabled) {
   if (disabled) { sourceViewer.close(); metricReader.close(); periodReader.close(); reportFinder.close(); }
-  document.getElementById('quick-open-pdf').disabled = disabled;
   document.getElementById("find-report").disabled = disabled;
   refs.reportLibrary.inert = disabled;
   refs.reportLibrary.setAttribute('aria-busy', String(disabled));
@@ -968,8 +969,6 @@ function setLoadingDisabled(disabled) {
   document.getElementById("toolbar-add-report").disabled = disabled;
   refs.sidebarOpenMorningstar.disabled = disabled;
   refs.sidebarOpenArgus.disabled = disabled;
-  refs.emptyOpenMorningstar.disabled = disabled;
-  refs.emptyOpenArgus.disabled = disabled;
   refs.chooseMorningstar.disabled = disabled;
   refs.chooseArgus.disabled = disabled;
 }
@@ -1010,7 +1009,7 @@ async function extractDocuments(documents, providerHint = null, progress = setSt
     const prefix = documents.length > 1 ? `File ${index + 1}/${documents.length} · ` : "";
     let layout;
     try {layout=await extractPdfDocument(pdfjsLib,arrayBuffer,(page,total)=>{
-      progress(prefix+'Reading '+page+'/'+total,'busy');
+      progress(prefix+'Reading page '+page+' of '+total,'busy');
     });} catch(error){const message=pdfOpenMessage(error,document.name);if(message)throw new Error(message);throw error;}
     const trimmed = layout.text.trim();
     if (trimmed.length > 2_500_000) throw new Error("This PDF is too large to process without truncating data.");
@@ -1043,13 +1042,14 @@ function renderArgusBundle(bundle) {
   currentMode = "argus";
   currentReport = null;
   currentArgusBundle = bundle;
-  refs.emptyState.hidden = true;
+  const firstOpen=setScreen("report");
   refs.reportView.hidden = true;
   refs.argusReportView.hidden = false;
   refs.reportMenu.hidden = false;
   refs.workspaceContext.textContent = "Argus research bundle";
   refs.workspaceTitle.textContent = bundle.ticker ? `${bundle.title} (${bundle.ticker})` : bundle.title;
   displayPhoneTicker(bundle.ticker);
+  if(firstOpen)refs.workspaceTitle.focus({preventScroll:true});
   renderArgusReport(refs.argusReportView, bundle, { onToast: showToast });
   renderLibrary();
   restoreReadingPlace();
@@ -1208,6 +1208,16 @@ async function pickAndProcess(provider) {
   }
 }
 
+export function openStartFiles(files) {
+  pendingProvider=null;
+  return loadBrowserFiles(files);
+}
+export function openStartArgus() {
+  const dialog=document.getElementById('argus-import-dialog');
+  dialog.addEventListener('close',()=>{if(refs.emptyState.hidden)refs.workspaceTitle.focus({preventScroll:true});},{once:true});
+  openWithDesktopPicker('argus');
+}
+
 function choosePdfFiles() {
   if (operationBusy) return;
   pendingProvider=null; refs.fileInput.multiple=true; refs.fileInput.value='';
@@ -1224,15 +1234,8 @@ async function readBrowserFiles(fileList,provider) {
   const version=sessionVersion;
   const files = [...(fileList || [])];
   if (!files.length) return;
-  if (files.some((file) => file.type && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"))) {
-    showError("Choose a PDF report from Files or Downloads.");
-    return;
-  }
-  if (files.length > 3) {
-    showError("Choose one Morningstar PDF or up to three Argus PDFs for one company.");
-    return;
-  }
-  if (files.some(file=>file.size>60*1024*1024)) {showError("Each PDF must be 60 MB or smaller. Choose a smaller file.");return;}
+  const issue=fileSelectionProblem(files);
+  if(issue){showError(issue);return;}
   const documents = [];
   for (const file of files) {
     const bytes=new Uint8Array(await file.arrayBuffer());
@@ -1333,17 +1336,8 @@ async function initialize() {
 }
 
 refs.openPdf.addEventListener("click", showProviderDialog);
-refs.emptyOpenMorningstar.addEventListener("click", (event) => {
-  event.stopPropagation();
-  openWithDesktopPicker("morningstar");
-});
-refs.emptyOpenArgus.addEventListener("click", (event) => {
-  event.stopPropagation();
-  openWithDesktopPicker("argus");
-});
 refs.chooseMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
 refs.chooseArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
-document.getElementById("quick-open-pdf").addEventListener("click", choosePdfFiles);
 document.getElementById("toolbar-add-report").addEventListener("click", choosePdfFiles);
 refs.sidebarOpenMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
 refs.sidebarOpenArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
@@ -1357,7 +1351,6 @@ refs.libraryProviderFilter?.addEventListener("click", (event) => {
   refs.libraryProviderFilter.querySelectorAll("[data-library-provider]").forEach((item) => item.classList.toggle("active", item === button));
   renderLibrary();
 });
-document.getElementById('dismiss-error').addEventListener('click', () => { document.getElementById('operation-error').hidden = true; });
 refs.copySummary.addEventListener("click", copyCurrentSummary);
 refs.saveSummary.addEventListener("click", saveCurrentSummary);
 refs.removeCurrentReport.addEventListener("click", () => currentRecord && removeSavedReport(currentRecord.id));
@@ -1409,18 +1402,22 @@ document.addEventListener("click", (event) => {
   if (refs.reportMenu.open && !event.target.closest("#report-menu")) refs.reportMenu.open = false;
 });
 
+const reportFileDrag=event=>refs.emptyState.hidden&&!document.querySelector('dialog[open]')&&Array.from(event.dataTransfer?.types||[]).includes('Files');
 document.addEventListener("dragenter", (event) => {
+  if(!reportFileDrag(event))return;
   event.preventDefault();
   dragDepth += 1;
   refs.dropOverlay.hidden = false;
 });
-document.addEventListener("dragover", (event) => event.preventDefault());
+document.addEventListener("dragover", (event) => {if(reportFileDrag(event))event.preventDefault();});
 document.addEventListener("dragleave", (event) => {
+  if(!dragDepth)return;
   event.preventDefault();
   dragDepth = Math.max(0, dragDepth - 1);
   if (!dragDepth) refs.dropOverlay.hidden = true;
 });
 document.addEventListener("drop", (event) => {
+  if(!reportFileDrag(event))return;
   event.preventDefault();
   dragDepth = 0;
   refs.dropOverlay.hidden = true;
@@ -1429,15 +1426,22 @@ document.addEventListener("drop", (event) => {
 });
 
 window.desktopApi?.onAddReportFromMenu?.(showProviderDialog);
-initialize();
-
 // Library preferences affect layout only, never report contents.
 const sidebarToggle = document.getElementById('toggle-sidebar');
 const sidebar = document.getElementById('library-sidebar');
 const shell = document.querySelector('.app-shell');
 const mobileQuery = window.matchMedia('(max-width: 760px)');
 const backdrop = document.getElementById('library-backdrop');
+function setScreen(screen) {
+  const changed=shell.dataset.screen!==screen;
+  const home=screen==='start';
+  shell.dataset.screen=screen;refs.emptyState.hidden=!home;
+  document.getElementById(home?'start-error-slot':'reading-error-slot').append(document.getElementById('operation-error'));
+  if(changed)setSidebarCollapsed(home||mobileQuery.matches||preferredSidebar());
+  return changed;
+}
 function setSidebarCollapsed(collapsed) {
+  if(shell.dataset.screen==='start')collapsed=true;
   shell.classList.toggle('sidebar-collapsed', collapsed);
   sidebar.hidden = collapsed;
   document.querySelector('.top-bar').prepend(sidebarToggle);
@@ -1492,3 +1496,5 @@ document.getElementById('clear-session').onclick = () => runReportOperation(asyn
   if (mobileQuery.matches) setSidebarCollapsed(true);
   showToast('Session cleared.');
 });
+
+export const readerReady=initialize();

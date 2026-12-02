@@ -1,0 +1,81 @@
+/* Before a report opens, the workspace is a file opener, not an empty library. */
+.app-shell[data-screen="start"] { display:block; }
+.app-shell[data-screen="start"] :is(#library-sidebar,#library-backdrop,.top-bar) { display:none; }
+.app-shell[data-screen="start"] .workspace { background:#fbfcfd; }
+.start-screen { --start-ink:#183144; --start-muted:#475e6e; color:var(--start-ink); }
+.start-masthead { border-bottom:1px solid #dce4e8; background:#fff; }
+.start-masthead-inner { max-width:76rem; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.8rem clamp(1.125rem,4vw,3.5rem); padding-top:max(.8rem,env(safe-area-inset-top)); }
+.start-brand { display:flex; align-items:center; gap:.65rem; font-size:1.02rem; font-weight:680; letter-spacing:-.025em; }
+.start-brand svg { flex:none; }
+.start-screen button,.start-picker,.start-guide summary { -webkit-tap-highlight-color:transparent; }
+.start-share,.start-install,#empty-open-argus { min-height:44px; cursor:pointer; line-height:1.4; font-family:inherit; font-size:.9rem; font-weight:600; }
+.start-share,.start-install { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; color:#345266; }
+.start-share { flex:none; border:1px solid #cad5dc; border-radius:8px; padding:.45rem .85rem; background:white; }
+.start-share svg,.start-picker svg,.start-install svg,.start-session-note svg,.start-guide summary svg { width:1.15rem; height:1.15rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+.start-content { width:min(100% - 3rem,41rem); margin:clamp(3.25rem,10vh,7rem) auto 0; padding-bottom:max(2.5rem,env(safe-area-inset-bottom)); }
+.start-content h1 { margin:0; font-size:clamp(2.15rem,3.5vw,3rem); line-height:1.1; letter-spacing:-.047em; font-weight:680; color:#142c3c; }
+.start-intro { margin:.85rem 0 1.75rem; max-width:46ch; color:var(--start-muted); font-size:1.1rem; line-height:1.55; }
+.start-import { width:100%; }
+.start-drop { display:flex; justify-content:space-between; align-items:center; gap:1.25rem; padding:1.65rem 1.55rem; border:1.5px dashed #9eafb9; border-radius:14px; background:#f0f5f7; }
+.start-drop[data-drag] { outline:3px solid #31708c; outline-offset:2px; background:#e7f2f5; }
+.start-file-info { display:flex; align-items:center; gap:.9rem; min-width:0; }
+.start-document { flex:none; }
+.start-file-info strong,.start-file-info span { display:block; }
+.start-file-info strong { font-size:1.06rem; line-height:1.4; font-weight:650; letter-spacing:-.017em; }
+#start-file-limit { margin-top:.15rem; color:var(--start-muted); font-size:.875rem; line-height:1.45; }
+#quick-open-pdf.start-picker { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:.55rem; flex:none; min-height:48px; padding:.72rem 1.15rem; border:1px solid #183d55; border-radius:9px; background:#1b415a; color:white; font:650 1rem/1.4 system-ui,sans-serif; cursor:pointer; }
+.start-picker input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.start-picker input::file-selector-button { cursor:pointer; }
+#quick-open-pdf.start-picker:focus-within,.start-screen :is(button,summary):focus-visible { outline:3px solid #1a719b; outline-offset:3px; }
+#quick-open-pdf:has(input:disabled) { opacity:.65; }
+.start-progress { margin:0; color:var(--start-ink); font-size:.95rem; line-height:1.5; }
+.start-progress:not(:empty) { margin:.65rem 0 0; display:flex; align-items:center; gap:.6rem; }
+.start-progress:not(:empty)::before { content:""; flex:none; width:.8rem; height:.8rem; border:2px solid #b6c6cf; border-top-color:#285876; border-radius:50%; animation:start-turn .8s linear infinite; }
+@keyframes start-turn { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .start-progress:not(:empty)::before { animation:none; } }
+#start-error-slot .operation-error { max-width:none; margin:.65rem 0 0; align-items:center; overflow-wrap:anywhere; }
+#start-error-slot .operation-error button { min-height:44px; }
+.start-session-note { display:flex; align-items:flex-start; gap:.52rem; margin:.95rem 0 1.9rem; font-size:.875rem; line-height:1.5; color:var(--start-muted); }
+.start-session-note svg { height:1rem; width:1rem; margin-top:.14rem; }
+.start-guide { border-block:1px solid #d7e1e7; }
+.start-guide summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:54px; padding:.55rem 0; list-style:none; cursor:pointer; font-size:1rem; font-weight:620; }
+.start-guide summary::-webkit-details-marker { display:none; }
+.start-guide summary svg { color:#526b7b; }
+.start-guide[open] summary svg { transform:rotate(180deg); }
+.start-guide dl { margin:.55rem 0 0; }
+.start-guide dl>div { display:grid; grid-template-columns:7.6rem minmax(0,1fr); gap:.5rem; margin:.7rem 0; }
+.start-guide dt { font-weight:650; }.start-guide dd { margin:0; }
+.start-guide dd,.start-guide-note { color:var(--start-muted); line-height:1.5; }
+#empty-open-argus { display:inline-block; border:0; padding:.4rem 0; background:none; text-align:left; color:#215676; text-decoration:underline; text-underline-offset:.18em; }
+.start-guide-note { margin:.5rem 0 1rem; font-size:.875rem; }
+.start-install { margin-top:.7rem; border:0; background:none; padding:.45rem 0; }
+.start-install svg { width:1rem; height:1rem; }
+.start-screen .start-touch-hint { display:none; }
+@media(hover:hover) {
+ .start-share:hover { background:#f0f5f7; }
+ #quick-open-pdf.start-picker:hover { background:#123348; }
+ .start-guide summary:hover,.start-install:hover { color:#0d5c83; }
+}
+@media(pointer:coarse), (max-width:600px) {
+ .start-screen .start-desktop-hint { display:none; }
+ .start-screen .start-touch-hint { display:inline; }
+ .start-file-info .start-touch-hint { display:block; }
+}
+@media(max-width:600px) {
+ .start-masthead-inner { gap:.5rem; padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right)); }
+ .start-brand { font-size:.96rem; gap:.5rem; }
+ .start-brand svg { width:30px; height:30px; }
+ .start-share { padding:.35rem .5rem; border-color:transparent; }
+ .start-content { width:auto; margin:clamp(2.1rem,7vh,3.5rem) max(1.25rem,env(safe-area-inset-right)) 0 max(1.25rem,env(safe-area-inset-left)); }
+ .start-content h1 { font-size:2.15rem; }
+ .start-intro { margin:.65rem 0 1.35rem; font-size:1rem; }
+ .start-drop { flex-direction:column; align-items:stretch; gap:1rem; padding:1.1rem; border:1px solid #c8d7df; }
+ .start-file-info { gap:.65rem; }
+ .start-document { width:40px; height:44px; }
+ .start-picker { width:100%; }
+ .start-session-note { margin-bottom:1.35rem; }
+ .start-guide dl>div { grid-template-columns:1fr; gap:.15rem; }
+}
+@media(max-width:360px) {
+ .start-brand { font-size:.875rem; }.start-share { gap:.25rem; font-size:.85rem; }
+}

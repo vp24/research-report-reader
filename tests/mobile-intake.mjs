@@ -15,7 +15,7 @@ try{
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    page.on('request',r=>{if(!['GET','HEAD'].includes(r.method())||!r.url().startsWith(origin+'/')&&!/^(blob:|data:)/.test(r.url()))sent.push(r.method()+' '+r.url());});
    await page.addInitScript(()=>{window.openedReports=0;window.readPages=0;document.addEventListener('reader:report',()=>window.openedReports++);
-    document.addEventListener('DOMContentLoaded',()=>{const s=document.querySelector('#status-pill');new MutationObserver(()=>{if(/Reading \d+\/\d+/.test(s.textContent))window.readPages++;}).observe(s,{childList:true,subtree:true,characterData:true});});});
+    document.addEventListener('DOMContentLoaded',()=>{const s=document.querySelector('#status-pill');new MutationObserver(()=>{if(/Reading page \d+ of \d+/.test(s.textContent))window.readPages++;}).observe(s,{childList:true,subtree:true,characterData:true});});});
    await page.goto(origin);
    const tap=s=>page.locator(s).tap(),records=()=>page.evaluate(()=>window.desktopApi.listReports());
    async function load(n){await page.waitForFunction(n=>window.openedReports===n&&!document.querySelector('#open-pdf').disabled,n);}

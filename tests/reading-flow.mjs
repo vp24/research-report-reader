@@ -29,11 +29,11 @@ try{
  let externalRequest;w.desktopApi.openOriginalPdf=async args=>{externalRequest=args;};let picked=[];w.desktopApi.openReports=async()=>({documents:picked});
  const byId=id=>w.document.getElementById(id);
  const {installComparison}=await import('../public/reader/report-comparison.js');installComparison();
- await import('../public/reader/renderer.js');
+ const reader=await import('../public/reader/renderer.js');await reader.readerReady;
  await until(()=>!byId('empty-state').hidden&&!byId('operation-error').textContent.includes('Sign in'));
- assert.equal(byId('library-sidebar').hidden,true);byId('toggle-sidebar').click();assert.equal(byId('workspace').inert,true);byId('close-library').click();assert.equal(byId('workspace').inert,false);pass('Mobile drawer opens, closes and isolates background controls');
- picked=[await file('PYPL_Morningstar.pdf')];byId('sidebar-open-morningstar').click();
+ const first=await file('PYPL_Morningstar.pdf');await reader.openStartFiles([{name:first.name,type:'application/pdf',size:first.bytes.length,arrayBuffer:async()=>first.bytes.buffer.slice(first.bytes.byteOffset,first.bytes.byteOffset+first.bytes.length)}]);
  await until(()=>byId('status-pill').textContent==='In this session'&&!byId('open-pdf').disabled,byId('operation-error').textContent);
+ assert.equal(byId('library-sidebar').hidden,true);byId('toggle-sidebar').click();assert.equal(byId('workspace').inert,true);byId('close-library').click();assert.equal(byId('workspace').inert,false);pass('Mobile drawer opens, closes and isolates background controls');
  assert.match(byId('workspace-title').textContent,/PayPal/);
  const tables=[...byId('priority-grid').querySelectorAll('table')];assert.ok(tables.length>=5);
  const years=[...tables[0].querySelectorAll('thead th')].slice(1).map(th=>th.textContent.trim());assert.equal(years.length,8);assert.match(years[0],/2023/);assert.match(years.at(-1),/2030/);pass('Priority view retains all eight Morningstar actual/forecast years');

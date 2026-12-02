@@ -1,8 +1,14 @@
-# Release checks — 4.11.0
+# Release checks — 4.12.0
 
 Tested December 1, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
 
-## What was verified
+## Opening screen (4.12)
+
+The start screen and the file picker fit 320×568, 390×844, 768×1024, 1366×768 and 844×390 viewports. The browser checks pause the bootstrap and reader modules separately so a file can be selected before either is available. The chosen file opens once and its first financial figure retains its original PDF page. Other cases cover early file rejection, native keyboard selection, text vs. file drag, Argus guide cancellation and keyboard focus after opening or clearing a report. CI runs these cases on Android Chromium and iPhone WebKit profiles, with a separate desktop keyboard/drop case on Chromium.
+
+The 24 reference reports were reopened through the new picker. The 426 period selections still yielded the same 3,052 source-linked values; 668 distinct values also matched the independent transcriptions. The existing private Chromium and simulated-DOM reading flows passed (21 and 17 scenarios).
+
+## Financial and reading regressions
 
 | Check | Result | What it establishes |
 |---|---:|---|
