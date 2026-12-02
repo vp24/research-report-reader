@@ -30,11 +30,11 @@ try{
    await page.goto(origin);await open('#quick-open-pdf');await sized('#quick-open-pdf');await capture('open');
    await tap('#welcome-install');assert.ok(await page.locator('#install-dialog').isVisible());await tap('#install-dialog header button');
    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:p=>{window.receivedShare=p;return Promise.resolve();}}));
-   await tap('.phone-shortcuts [data-share-reader]');assert.deepEqual(await page.evaluate(()=>window.receivedShare),{title:'Research Report Reader',url:origin+'/'});
+   await tap('.start-share');assert.deepEqual(await page.evaluate(()=>window.receivedShare),{title:'Research Report Reader',url:origin+'/'});
    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:undefined}));
-   await tap('.phone-shortcuts [data-share-reader]');assert.equal(await page.locator('#reader-public-url').inputValue(),origin+'/');await tap('#share-reader-dialog header button');
-   await tap('#toggle-sidebar');assert.equal(await page.evaluate(()=>document.activeElement.id),'close-library');await tap('#close-library');
+   await tap('.start-share');assert.equal(await page.locator('#reader-public-url').inputValue(),origin+'/');await tap('#share-reader-dialog header button');
    await pick('#quick-open-pdf',sampleMorningstar());await loaded();assert.equal(await count(),1);assert.equal(await page.locator('#provider-dialog').isVisible(),false);
+   await tap('#toggle-sidebar');assert.equal(await page.evaluate(()=>document.activeElement.id),'close-library');await tap('#close-library');
    const firstID=await page.evaluate(async()=>(await window.desktopApi.listReports())[0].id);
    await tap('#mobile-forecast-jump');const panel=page.locator('#priority-grid .year-focus-control');
    const grid=page.locator('#priority-grid .key-metrics-table-scroll').first();

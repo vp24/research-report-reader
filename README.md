@@ -1,9 +1,9 @@
-# Research Report Reader 4.11
+# Research Report Reader 4.12
 
 A public, static Morningstar and Argus PDF reader for phones and computers.
 It surfaces source financials, forecasts, targets and analyst reasoning, retaining
 historical years, units, actual/forecast labels and distinctions between sources.
-It does not generate an independent investment recommendation. Tap **Choose PDF files**. One Morningstar file or one to three Argus files for one company open directly. If you start with one Argus PDF, tap **Add PDF** when you get another. For a matching company, choose **Add to this report** or **Open separately**. You can also use **Add another source** on the report. The reader shows each file’s own type and date. A renamed copy reopens the original; a different edition of the same source stays separate.
+It does not generate an independent investment recommendation. On the opening screen, tap **Choose PDF files** (or drop PDFs on a computer). **Which PDFs can I open?** explains the supported files and offers an optional way to stage Argus sources one at a time. One Morningstar file or one to three Argus files for one company open directly. If you start with one Argus PDF, tap **Add PDF** when you get another. For a matching company, choose **Add to this report** or **Open separately**. You can also use **Add another source** on the report. The reader shows each file’s own type and date. A renamed copy reopens the original; a different edition of the same source stays separate.
 
 All years open by default. Tap **View financials & forecasts**, then a metric such as **Net income** to see it across years, or tap a **year or quarter heading** to read the figures for that period in one list. Morningstar keeps the priority fields and both sides of a forecast revision together. Argus separates the annual and quarterly figures, and each historical table stays with its Analyst or A6 PDF. When the source explicitly separates actuals from estimates, wide tables start at that boundary; swipe to see earlier or later years. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
 

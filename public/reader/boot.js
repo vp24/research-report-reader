@@ -1,5 +1,5 @@
 import {createSessionApi} from './session-api.js';
-import {installComparison} from './report-comparison.js';
+import {setupStartScreen} from './start-screen.js';
 import {setupInstall} from './install-reader.js';
 const beforeLeave=event=>{event.preventDefault();event.returnValue='';};
 window.desktopApi=createSessionApi({onChange:count=>{
@@ -7,8 +7,18 @@ window.desktopApi=createSessionApi({onChange:count=>{
  if(count)window.addEventListener('beforeunload',beforeLeave);
  document.getElementById('clear-session').disabled=!count;
 }});
-setupInstall();installComparison();
-await import('./renderer.js');
+setupInstall();
+let reader;
+function loadReader() {
+  if(!reader)reader=(async()=>{
+    const [module,{installComparison}]=await Promise.all([import('./renderer.js'),import('./report-comparison.js')]);
+    await module.readerReady;
+    installComparison();
+    return module;
+  })().catch(error=>{reader=null;throw error;});
+  return reader;
+}
+setupStartScreen(loadReader);
 // Navigating away ends the session, including a subsequent Back restoration.
 window.addEventListener('pagehide',()=>{
  window.desktopApi.clearSession();

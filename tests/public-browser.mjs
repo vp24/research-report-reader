@@ -17,7 +17,7 @@ try{
  const errors=[],sent=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',req=>{if(!['GET','HEAD'].includes(req.method())||!req.url().startsWith(origin+'/')&&!/^(blob:|data:)/.test(req.url()))sent.push(req.method()+' '+req.url());});
  page.on('dialog',d=>d.accept());
  await page.goto(origin);
- const choose=page.waitForEvent('filechooser');await page.locator('#empty-open-morningstar').click();await(await choose).setFiles({name:'Example.pdf',mimeType:'application/pdf',buffer:sampleMorningstar()});
+ const choose=page.waitForEvent('filechooser');await page.locator('#quick-open-pdf').click();await(await choose).setFiles({name:'Example.pdf',mimeType:'application/pdf',buffer:sampleMorningstar()});
  await page.waitForFunction(()=>document.querySelector('#status-pill')?.textContent==='In this session'&&!document.querySelector('#open-pdf').disabled);
  const group=page.locator('#priority-grid .key-metric-group').first(),table=group.locator('table');
  assert.deepEqual(await table.locator('thead .metric-period').allTextContents(),sampleYears);
@@ -45,10 +45,10 @@ try{
  const summary=await readFile(await saved.path(),'utf8');assert.match(summary,/2034 · Actual.*2040 · Forecast/);assert.ok(summary.includes('Revenue\tEUR billions\t'+sampleRevenue.join('\t')+'\t2'));assert.ok(!summary.includes('undefined'));
  checks.push('The downloaded priority summary matches the source through the final period.');
  await page.getByRole('button',{name:'Show all years'}).click();assert.deepEqual(await table.locator('thead .metric-period:visible').allTextContents(),sampleYears);
- await page.reload();await page.locator('#empty-open-morningstar').waitFor();
+ await page.reload();await page.locator('#quick-open-pdf').waitFor();
  assert.equal(await page.locator('#report-count').innerText(),'0');
  checks.push('Refreshing clears the first report.');
- const next=page.waitForEvent('filechooser');await page.locator('#empty-open-morningstar').click();await(await next).setFiles({name:'Continued.pdf',mimeType:'application/pdf',buffer:continuedMorningstar({heading:'Financials (continued)'})});
+ const next=page.waitForEvent('filechooser');await page.locator('#quick-open-pdf').click();await(await next).setFiles({name:'Continued.pdf',mimeType:'application/pdf',buffer:continuedMorningstar({heading:'Financials (continued)'})});
  await focus.waitFor();await focus.selectOption('2037');
  const previous=page.locator('#priority-grid td.revision-prior-column:visible').first();const info=JSON.parse(await previous.getAttribute('data-evidence'));
  assert.equal(info.raw,'--');assert.equal(info.modelDate,'9 Feb 2036');assert.equal(await previous.getAttribute('data-source-page'),'5');
@@ -71,7 +71,7 @@ try{
  const fromComplete=page.locator('#source-table-host td[data-evidence]').first();assert.equal(JSON.parse(await fromComplete.getAttribute('data-evidence')).raw,'(0.40)');
  await fromComplete.click();await page.waitForFunction(()=>document.querySelector('#source-viewer').dataset.renderedPage==='3');await page.locator('#source-close').click();
  checks.push('Split model: later-year revenues and prior revisions open different original pages; years absent from a section are identified.');
- await page.reload();const selectMorningstar=async bytes=>{const event=page.waitForEvent('filechooser');await page.locator('#empty-open-morningstar').click();await(await event).setFiles({name:'Example.pdf',mimeType:'application/pdf',buffer:bytes});};
+ await page.reload();const selectMorningstar=async bytes=>{const event=page.waitForEvent('filechooser');await page.locator('#quick-open-pdf').click();await(await event).setFiles({name:'Example.pdf',mimeType:'application/pdf',buffer:bytes});};
  await selectMorningstar(pdfFromPages(Array.from({length:16},()=>[])));
  await page.getByText(/No selectable text was found in Example.pdf/).waitFor();assert.equal(await page.locator('#report-count').innerText(),'0');
  await page.locator('#dismiss-error').click();
@@ -81,13 +81,13 @@ try{
  await page.locator('#report-view .source-page-gap').waitFor();assert.match(await page.locator('#report-view .source-page-gap').innerText(),/Page 2 has no selectable text/);
  await page.locator('#report-view .source-page-gap button').click();await page.waitForFunction(()=>document.querySelector('#source-viewer').dataset.renderedPage==='2');await page.locator('#source-close').click();
  checks.push('A scan, an unrelated PDF mentioning Morningstar, and a short valid report receive distinct outcomes; unreadable pages can be opened.');
- await page.reload();await page.locator('#empty-open-argus').waitFor();
+ await page.reload();await page.locator('#quick-open-pdf').waitFor();
  const add=async (...types)=>{
    const event=page.waitForEvent('filechooser');await page.locator('#argus-add-files').click();
    await(await event).setFiles(types.map(type=>({name:'report.pdf',mimeType:'application/pdf',buffer:sampleArgus(type)})));
  };
  const opened=async n=>{await page.waitForFunction(n=>!document.querySelector('#argus-import-dialog').open&&document.querySelector('#argus-report-view')?.hidden===false&&document.querySelectorAll('.argus-source-set [data-source-type]').length>=n,n,{timeout:12000});};
- await page.locator('#empty-open-argus').click();await add('analyst');
+ await page.getByText('Which PDFs can I open?',{exact:true}).click();await page.locator('#empty-open-argus').click();await add('analyst');
  await page.locator('#argus-open-report').click();await opened(1);
  const first=await page.evaluate(async()=>(await window.desktopApi.listReports())[0].id);
  await page.locator('#add-argus-sources').click();await add('a6','options');await page.waitForFunction(()=>document.querySelectorAll('#argus-import-slots .added').length===3);
@@ -99,7 +99,7 @@ try{
  assert.equal(await a6.getAttribute('data-source-type'),'argus-a6');await a6.click();await page.waitForFunction(()=>document.querySelector('#source-viewer').dataset.renderedPage==='1');assert.match(await page.locator('.source-evidence').innerText(),/1,320.00/);await page.locator('#source-close').click();
  checks.push('The A6 quantitative target opens the A6 PDF, with its printed value.');
  checks.push('Three Argus PDFs with identical filenames: add one, attach two later, keep both targets and the quoted price’s true source.');
- await page.reload();await page.locator('#empty-open-argus').click();
+ await page.reload();await page.getByText('Which PDFs can I open?',{exact:true}).click();await page.locator('#empty-open-argus').click();
  const chooseChart=page.waitForEvent('filechooser');await page.locator('#argus-add-files').click();await(await chooseChart).setFiles({name:'Chart.pdf',mimeType:'application/pdf',buffer:chartExample({collision:true,marked:false})});
  await page.locator('#argus-open-report').click();await opened(1);
  const quarterCell=(quarter)=>page.locator('#argus-report-view td[data-evidence]').filter({visible:true}).and(page.locator('[aria-label*="2041 '+quarter+':"]')).first();

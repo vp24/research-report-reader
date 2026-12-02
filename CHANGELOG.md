@@ -1,3 +1,9 @@
+# 4.12.0 — December 1, 2026
+
+- Start with a single native PDF picker on phone or desktop. The desktop drop area, short file guide and session notice replace duplicate import buttons and the empty library. Report navigation appears when there is a report to read.
+- Load the reader and PDF engine only when opening a file or using the staged Argus importer. A selection made before JavaScript finishes loading is retained in the tab. Report progress and recoverable errors appear by the picker.
+- Opening a report puts keyboard focus on its title. Cancelling the Argus guide or clearing the last report returns to the relevant control.
+
 # 4.11.0 — December 1, 2026
 
 - Tap a fiscal year or quarter heading to read the figures for that period vertically. Morningstar shows the priority groups and dated revisions together. Argus separates annual and quarterly figures; a historical header opens only its Analyst or A6 table. Tables still open with all years, and the existing metric view still shows the full series.

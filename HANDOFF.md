@@ -1,6 +1,8 @@
 # Read first for the next change
 
-Current release: 4.11.0, session-only static website. This supersedes v4.3's
+The file opener is ordinary HTML with a native file input. `start-screen.js` preserves an early selection and hands it to the reader once; `boot.js` loads extraction and report controls on demand. Home/report mode owns sidebar visibility, error placement and focus. The PDF parser and financial views are unchanged in this release.
+
+Current release: 4.12.0, session-only static website. This supersedes v4.3's
 Node/SQLite account-and-library architecture at the user's explicit request.
 The user wants a simple public link, free/cheap hosting, phone and desktop use,
 and no programmer setup for readers. Long-term report saving is no longer needed.

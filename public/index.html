@@ -1,7 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Research Report Reader</title><meta name="theme-color" content="#132239"><link rel="apple-touch-icon" href="/reader/assets/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/reader/styles.css"><link rel="stylesheet" href="/reader/mobile.css"><link rel="stylesheet" href="/reader/improvements.css"><link rel="stylesheet" href="/reader/phone-reading.css"><link rel="icon" href="/reader/assets/icon-192.png"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Research Report Reader</title><meta name="theme-color" content="#132239"><link rel="apple-touch-icon" href="/reader/assets/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/reader/styles.css"><link rel="stylesheet" href="/reader/mobile.css"><link rel="stylesheet" href="/reader/improvements.css"><link rel="stylesheet" href="/reader/phone-reading.css"><link rel="stylesheet" href="/reader/start-screen.css"><link rel="icon" href="/reader/assets/icon-192.png"></head><body>
     <input id="pdf-file" type="file" accept="application/pdf,.pdf" multiple hidden>
-    <div id="connection-banner" class="connection-banner" role="status" hidden>Offline. Keep this tab open to continue reading. Refreshing clears the session.</div><div class="app-shell">
-      <aside id="library-sidebar" class="sidebar"><button id="close-library" class="close-library" type="button" aria-label="Close reports">×</button>
+    <div id="connection-banner" class="connection-banner" role="status" hidden>Offline. Keep this tab open to continue reading. Refreshing clears the session.</div><div class="app-shell" data-screen="start">
+      <aside id="library-sidebar" class="sidebar" hidden><button id="close-library" class="close-library" type="button" aria-label="Close reports">×</button>
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" role="img">
@@ -55,7 +55,7 @@
           <div>
             <strong>This session only</strong>
             <span>PDFs stay in this tab. Refreshing or closing it clears the reports. Keep your original files.</span>
-            <small class="app-version">Web version 4.11</small>
+            <small class="app-version">Web version 4.12</small>
           </div>
         </div>
       </aside>
@@ -68,7 +68,7 @@
           <div class="top-title">
             <span id="workspace-context" class="section-label">Report reader</span>
             <span id="phone-report-ticker" hidden aria-hidden="true"></span>
-            <h1 id="workspace-title">Research Report Reader</h1>
+            <h1 id="workspace-title" tabindex="-1">Research Report Reader</h1>
           </div>
           <div class="top-actions">
             <button id="toolbar-add-report" class="toolbar-add-report" type="button" aria-label="Add report PDF"><span class="add-desktop">+ Add report</span><span class="add-phone" aria-hidden="true">Add PDF</span></button>
@@ -96,51 +96,49 @@
           <button id="report-find-next" type="button" aria-label="Next match">↓</button>
           <button id="report-find-close" type="button">Done</button>
         </div>
-        <div id="operation-error" class="operation-error" role="alert" hidden>
-          <span></span><button id="dismiss-error" type="button" aria-label="Dismiss error">Dismiss</button>
-        </div>
+        <div id="reading-error-slot"></div>
 
-        <section id="empty-state" class="empty-state">
-          <div id="drop-zone" class="welcome-card">
-            <div class="welcome-copy">
-              <div class="empty-file-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M7 3.5h7.5L18 7v13.5H7z"></path><path d="M14.5 3.5V7H18M9.5 11h6M9.5 14h6M9.5 17h4"></path></svg>
+        <section id="empty-state" class="start-screen" aria-labelledby="start-title">
+          <header class="start-masthead">
+            <div class="start-masthead-inner">
+              <div class="start-brand">
+                <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="9" fill="#1c3d55"/><g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M11 7.5h9l5 5v16H11zM20 7.5v5h5"/><path d="M14.5 17h7m-7 4h7m-7 4h4"/></g></svg>
+                <span>Research Report Reader</span>
               </div>
-              <span class="section-label">Research report reader</span>
-              <h2>Open a research report</h2>
-              <p id="quick-open-help">Choose one Morningstar PDF or up to three Argus PDFs for the same company.</p>
-              <button id="quick-open-pdf" type="button" aria-describedby="quick-open-help"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1H7l-3 8H3z"/><path d="M7 10h15l-3 9H4z"/></svg>Choose PDF files</button>
-              <div class="picker-tip">On your phone, look in Files or Downloads.</div>
-              <span class="guided-label">Or choose by provider</span>
-              <div class="provider-choice-grid">
-                <button id="empty-open-morningstar" class="provider-choice provider-choice-morningstar" type="button">
-                  <span class="provider-choice-badge">M</span>
-                  <span class="provider-choice-copy">
-                    <strong>Morningstar</strong>
-                    <small>One Equity Analyst PDF</small>
-                    <span class="provider-choice-tags"><em>Fair value</em><em>Moat</em><em>Forecast tables</em></span>
-                  </span>
-                  
-                </button>
-                <button id="empty-open-argus" class="provider-choice provider-choice-argus" type="button">
-                  <span class="provider-choice-badge">A</span>
-                  <span class="provider-choice-copy">
-                    <strong>Argus</strong>
-                    <small>Choose 1–3 PDFs for the same company</small>
-                    <span class="provider-choice-tags"><em>Analyst</em><em>A6 Quant</em><em>Options</em></span>
-                  </span>
-                  
-                </button>
-              </div>
-              <span class="drop-hint">or drag and drop supported PDF files</span>
-              <div class="file-constraints" aria-label="File requirements">
-                <span>PDF only</span>
-                <span>60 MB each</span>
-                <span>No account needed</span>
-              </div>
-              <p class="empty-library-note">Reports stay in this tab only. Refreshing or closing it clears them; your original files are unchanged.</p>
-              <div class="phone-shortcuts"><button id="welcome-install" type="button">Add to Home Screen</button><button type="button" data-share-reader>Share reader link</button></div>
+              <button class="start-share" type="button" data-share-reader aria-label="Share reader link"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/></svg>Share link</button>
             </div>
+          </header>
+          <div class="start-content">
+            <h1 id="start-title">Open a report</h1>
+            <p class="start-intro">Read the financials, forecasts, and analyst notes in your Morningstar or Argus PDF.</p>
+            <div class="start-import">
+              <div id="drop-zone" class="start-drop">
+                <div class="start-file-info">
+                  <svg class="start-document" aria-hidden="true" viewBox="0 0 54 58" width="54" height="58"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15 31 9l9 33-27 7z" fill="#e9f0f2" stroke="#b5c9ce" stroke-width="1.4"/><path d="M17 6h19l10 10v32a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#fff" stroke="#49677a" stroke-width="1.7"/><path d="M35 6v11h11" fill="#e0eaed" stroke="#49677a" stroke-width="1.7"/><path d="M21 23h12m-12 6h18m-18 6h18m-18 6h10" stroke="#839ca9" stroke-width="1.8"/></g></svg>
+                  <div><strong class="start-desktop-hint">Drop your PDFs here</strong><strong class="start-touch-hint">Files or Downloads</strong><span id="start-file-limit">One file is enough · 60 MB per PDF</span></div>
+                </div>
+                <label id="quick-open-pdf" class="start-picker">
+                  <input id="start-files" type="file" accept="application/pdf,.pdf" multiple aria-label="Choose PDF files" aria-describedby="start-file-limit">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17V6a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v1M4 19l3-9h15l-3 9z"/></svg>
+                  <span aria-hidden="true">Choose PDF files</span>
+                </label>
+              </div>
+              <p id="start-progress" class="start-progress" role="status" aria-atomic="true"></p>
+              <div id="start-error-slot"><div id="operation-error" class="operation-error" role="alert" hidden>
+                <span></span><button id="dismiss-error" type="button" aria-label="Dismiss error">Dismiss</button>
+              </div></div>
+              <noscript><p>This reader needs JavaScript to open PDFs on your device.</p></noscript>
+            </div>
+            <p class="start-session-note"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>Files stay in this tab. Refreshing or closing it clears the reports.</span></p>
+            <details id="start-guide" class="start-guide">
+              <summary>Which PDFs can I open?<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+              <dl>
+                <div><dt>Morningstar</dt><dd>Choose one Equity Analyst Report PDF.</dd></div>
+                <div><dt>Argus</dt><dd>Start with any Analyst, A6 Quantitative, or Options PDF. Add the others now or later for the same company.<br><button id="empty-open-argus" type="button">Add Argus files one at a time</button></dd></div>
+              </dl>
+              <p class="start-guide-note">On a phone, check Downloads in the Files app for the PDF you saved.</p>
+            </details>
+            <button id="welcome-install" class="start-install" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span class="start-touch-hint">Add to Home Screen</span><span class="start-desktop-hint">Install reader</span></button>
           </div>
         </section>
 
