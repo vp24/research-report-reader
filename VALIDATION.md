@@ -1,6 +1,12 @@
-# Release checks — 4.12.0
+# Release checks — 4.13.0
 
-Tested December 1, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+Updated December 4, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+
+## File selection (4.13)
+
+The browser tests tap the painted native file input and two other parts of its label, wait for a system chooser event, cancel twice, and then open an actual PDF. The staged Argus test cancels and reopens the input inside the modal. Other cases cover a slow cloud file, the same file after a read error, focus returning without a change event, missing optional modules, failed startup and opening the package directly from disk. The alternate picker is tested with simulated OS responses; these tests do not operate a physical phone or its third-party file manager.
+
+Rechecked the 24 local reports: 426 periods, 3,052 linked values and 668 independent transcriptions. No provider PDF or original filename enters the distribution. The live 4.12 chooser also opened an invented Morningstar report in Chrome; this does not establish what blocked a particular phone.
 
 ## Opening screen (4.12)
 

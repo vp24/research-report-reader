@@ -1,24 +1,37 @@
 import {createSessionApi} from './session-api.js';
 import {setupStartScreen} from './start-screen.js';
-import {setupInstall} from './install-reader.js';
 const beforeLeave=event=>{event.preventDefault();event.returnValue='';};
 window.desktopApi=createSessionApi({onChange:count=>{
  window.removeEventListener('beforeunload',beforeLeave);
  if(count)window.addEventListener('beforeunload',beforeLeave);
  document.getElementById('clear-session').disabled=!count;
 }});
-setupInstall();
-let reader;
+let reader, comparisonRequested=false;
+function prepareComparison() {
+  if(comparisonRequested)return;
+  comparisonRequested=true;
+  let latest=null;
+  const remember=e=>{latest=e.detail;}, forget=()=>{latest=null;};
+  document.addEventListener('reader:report',remember);
+  document.addEventListener('reader:reset',forget);
+  import('./report-comparison.js').then(m=>m.installComparison(latest)).catch(()=>{comparisonRequested=false;}).finally(()=>{
+    document.removeEventListener('reader:report',remember);
+    document.removeEventListener('reader:reset',forget);
+    latest=null;
+  });
+}
 function loadReader() {
-  if(!reader)reader=(async()=>{
-    const [module,{installComparison}]=await Promise.all([import('./renderer.js'),import('./report-comparison.js')]);
-    await module.readerReady;
-    installComparison();
-    return module;
-  })().catch(error=>{reader=null;throw error;});
+  prepareComparison();
+  if(!reader)reader=import('./renderer.js').then(async module=>{await module.readerReady;return module;})
+    .catch(error=>{reader=null;throw error;});
   return reader;
 }
 setupStartScreen(loadReader);
+// Optional shortcuts and comparisons must never hold up the file chooser.
+import('./install-reader.js').then(m=>{
+  m.setupInstall();
+  document.querySelector('.start-share').hidden=false;
+}).catch(()=>{});
 // Navigating away ends the session, including a subsequent Back restoration.
 window.addEventListener('pagehide',()=>{
  window.desktopApi.clearSession();
