@@ -1,4 +1,4 @@
-import {fileSelectionProblem} from './start-screen.js';
+import {fileSelectionProblem,readLocalPdf} from './start-screen.js';
 import {pdfHash} from './session-api.js';
 import {createModelCache,planArgusIntake,sourceQuote} from './session-reading.js';
 import {createRelatedArgusDialog} from './related-argus.js';
@@ -261,7 +261,8 @@ function setStatus(message, tone = "ready") {
   refs.statusPill.textContent = message;
   refs.statusPill.className = `status-pill ${tone}`;
   refs.statusPill.hidden = message === "Ready";
-  if(!refs.emptyState.hidden)document.getElementById("start-progress").textContent=tone==="busy"?message:"";
+  if(!refs.emptyState.hidden&&(tone==="busy"||document.getElementById("drop-zone").getAttribute("aria-busy")!=="true"))
+    document.getElementById("start-progress").textContent=tone==="busy"?message:"";
 }
 
 function titleWithTicker(report) {
@@ -966,7 +967,8 @@ function setLoadingDisabled(disabled) {
   refs.reportMenu.querySelectorAll('button').forEach(button => { button.disabled = disabled; });
   refs.openPdf.disabled = disabled;
   document.getElementById("clear-session").disabled = disabled || !window.desktopApi.hasReports();
-  document.getElementById("toolbar-add-report").disabled = disabled;
+  refs.fileInput.disabled = disabled;
+  document.getElementById("toolbar-add-report").setAttribute('aria-disabled',String(disabled));
   refs.sidebarOpenMorningstar.disabled = disabled;
   refs.sidebarOpenArgus.disabled = disabled;
   refs.chooseMorningstar.disabled = disabled;
@@ -1169,10 +1171,6 @@ function showProviderDialog() {
 }
 
 const argusImporter = createArgusImporter({
-  pick: async () => {
-    if (!window.desktopApi?.openReports) throw new Error('Choose PDF files or drag them into the reader.');
-    return (await window.desktopApi.openReports('argus'))?.documents || [];
-  },
   inspect: async files => (await extractDocuments(files, 'argus', () => {})).extracted,
   validate: bundleFromDocuments,
   commit: (docs, updateId) => runReportOperation(() => processDocuments(docs, 'argus', null, updateId))
@@ -1218,11 +1216,6 @@ export function openStartArgus() {
   openWithDesktopPicker('argus');
 }
 
-function choosePdfFiles() {
-  if (operationBusy) return;
-  pendingProvider=null; refs.fileInput.multiple=true; refs.fileInput.value='';
-  refs.fileInput.click(); // Keep the system picker directly inside the tap on iOS.
-}
 function loadBrowserFiles(fileList) {
   const files=Array.from(fileList || []), provider=pendingProvider;
   pendingProvider=null; refs.fileInput.value='';
@@ -1233,16 +1226,19 @@ function loadBrowserFiles(fileList) {
 async function readBrowserFiles(fileList,provider) {
   const version=sessionVersion;
   const files = [...(fileList || [])];
-  if (!files.length) return;
+  if (!files.length) return false;
   const issue=fileSelectionProblem(files);
-  if(issue){showError(issue);return;}
+  if(issue){showError(issue);return false;}
   const documents = [];
   for (const file of files) {
-    const bytes=new Uint8Array(await file.arrayBuffer());
-    if(version!==sessionVersion)return;
-    documents.push({name:file.name,bytes});
+    setStatus('Reading '+file.name+' from your device…','busy');
+    let doc;
+    try { doc=await readLocalPdf(file); }
+    catch(error) { if(version===sessionVersion){setStatus('Could not read file','error');showError(error.message);} return false; }
+    if(version!==sessionVersion)return false;
+    documents.push(doc);
   }
-  await processDocuments(documents,provider);
+  return processDocuments(documents,provider);
 }
 
 function openSavedReport(id) { return runReportOperation(() => readSavedReport(id)); }
@@ -1338,11 +1334,13 @@ async function initialize() {
 refs.openPdf.addEventListener("click", showProviderDialog);
 refs.chooseMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
 refs.chooseArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
-document.getElementById("toolbar-add-report").addEventListener("click", choosePdfFiles);
+
 refs.sidebarOpenMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
 refs.sidebarOpenArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
 
-refs.fileInput.addEventListener("change", () => loadBrowserFiles(refs.fileInput.files));
+function toolbarSelection(){if(refs.fileInput.files?.length)void loadBrowserFiles(refs.fileInput.files);}
+refs.fileInput.addEventListener("input",toolbarSelection);
+refs.fileInput.addEventListener("change",toolbarSelection);
 refs.librarySearch.addEventListener("input", renderLibrary);
 refs.libraryProviderFilter?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-library-provider]");

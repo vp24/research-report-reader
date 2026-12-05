@@ -26,7 +26,11 @@ try{
  w.HTMLCanvasElement.prototype.getContext=function(){this._canvas ||= createCanvas(1,1);this._canvas.width=Math.max(1,this.width);this._canvas.height=Math.max(1,this.height);return this._canvas.getContext('2d');};
  w.confirm=()=>true;w.open=()=>{};
  const {createSessionApi}=await import('../public/reader/session-api.js');w.desktopApi=createSessionApi({confirmRemoval:()=>true});
- let externalRequest;w.desktopApi.openOriginalPdf=async args=>{externalRequest=args;};let picked=[];w.desktopApi.openReports=async()=>({documents:picked});
+ let externalRequest;w.desktopApi.openOriginalPdf=async args=>{externalRequest=args;};const pickArgus=docs=>{
+   const el=w.document.getElementById('argus-add-files');
+   const files=docs.map(d=>({name:d.name,type:'application/pdf',size:d.bytes.byteLength,arrayBuffer:async()=>d.bytes}));
+   Object.defineProperty(el,'files',{configurable:true,value:files});el.dispatchEvent(new w.Event('change'));
+ };
  const byId=id=>w.document.getElementById(id);
  const {installComparison}=await import('../public/reader/report-comparison.js');installComparison();
  const reader=await import('../public/reader/renderer.js');await reader.readerReady;
@@ -50,9 +54,9 @@ try{
  const sourceButton=byId('priority-grid').querySelector('[data-source-type=morningstar]');const sourcePage=sourceButton.dataset.sourcePage;sourceButton.click();await until(()=>byId('source-viewer').dataset.renderedPage===sourcePage);await until(()=>byId('source-page-text').textContent.includes('Revenue'));assert.ok(byId('source-page-text').textContent.includes('Revenue'));byId('source-close').click();pass('Original PDF viewer opens exact cited source page');
  const morningstarId=(await w.desktopApi.listReports())[0].id;await until(async()=>{const s=await w.desktopApi.getSnapshot(morningstarId);return s?.items?.length>50;});pass('Comparison snapshot preserves complete source rows and periods');
  const argus=await Promise.all(['JPM_Argus_Analyst.pdf','JPM_Argus_A6.pdf','JPM_Argus_Options.pdf'].map(file));
- byId('sidebar-open-argus').click();picked=[argus[0]];byId('argus-add-files').click();await until(()=>!byId('argus-open-report').disabled);byId('argus-open-report').click();await until(()=>byId('status-pill').textContent==='In this session'&&!byId('argus-report-view').hidden&&!byId('open-pdf').disabled);
+ byId('sidebar-open-argus').click();pickArgus([argus[0]]);await until(()=>!byId('argus-open-report').disabled);byId('argus-open-report').click();await until(()=>byId('status-pill').textContent==='In this session'&&!byId('argus-report-view').hidden&&!byId('open-pdf').disabled);
  const partial=(await w.desktopApi.listReports()).find(r=>r.id!==morningstarId);assert.equal(partial.documents.length,1);assert.ok(byId('add-argus-sources'));pass('One Argus PDF is sufficient and has an Add remaining reports action');
- byId('add-argus-sources').click();await until(()=>byId('argus-import-slots').textContent.includes('Already added'));picked=argus.slice(1);byId('argus-add-files').click();await until(()=>byId('argus-import-slots').querySelectorAll('.added').length===3);assert.equal((await w.desktopApi.listReports()).find(r=>r.id===partial.id).documents.length,1);byId('argus-open-report').click();await until(()=>byId('status-pill').textContent==='In this session'&&!byId('open-pdf').disabled&&!byId('argus-import-dialog').open);
+ byId('add-argus-sources').click();await until(()=>byId('argus-import-slots').textContent.includes('Already added'));pickArgus(argus.slice(1));await until(()=>byId('argus-import-slots').querySelectorAll('.added').length===3);assert.equal((await w.desktopApi.listReports()).find(r=>r.id===partial.id).documents.length,1);byId('argus-open-report').click();await until(()=>byId('status-pill').textContent==='In this session'&&!byId('open-pdf').disabled&&!byId('argus-import-dialog').open);
  const full=(await w.desktopApi.listReports()).find(r=>r.id===partial.id);assert.equal(full.documents.length,3);assert.equal(full.importedAt,partial.importedAt);pass('Adding Argus sources updates same session entry only after confirmation');
  assert.match(byId('argus-report-view').textContent,/370/);assert.match(byId('argus-report-view').textContent,/392/);assert.ok(byId('argus-report-view').textContent.includes('A6'));assert.match(byId('argus-report-view').textContent,/Over Weight/i);pass('Analyst and A6 targets remain separate');
  const number=byId('argus-report-view').querySelector('td[data-evidence]');assert.ok(number);number.click();await until(()=>byId('source-viewer').dataset.renderedPage===number.dataset.sourcePage);assert.ok(byId('source-viewer').querySelector('.source-evidence').textContent.includes('Period'));byId('source-close').click();pass('Argus individual values retain source type and period evidence');

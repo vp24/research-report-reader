@@ -1,3 +1,9 @@
+# 4.13.0 — December 4, 2026
+
+- The native file button and the whole first-screen box open the picker. A nearby help link opens the reader outside an embedded browser. Where supported, a second system chooser is available.
+- Argus file selection lives inside its dialog. Canceling no longer leaves the importer waiting for a hidden control. Both pickers handle native input/change events without importing twice.
+- Show the selected filename while loading. Local deployment folders and failed startup show a working website link instead of an inactive picker. Install/share and comparison are optional for import.
+
 # 4.12.0 — December 1, 2026
 
 - Start with a single native PDF picker on phone or desktop. The desktop drop area, short file guide and session notice replace duplicate import buttons and the empty library. Report navigation appears when there is a report to read.

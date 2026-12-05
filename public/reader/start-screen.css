@@ -23,11 +23,23 @@
 .start-file-info strong,.start-file-info span { display:block; }
 .start-file-info strong { font-size:1.06rem; line-height:1.4; font-weight:650; letter-spacing:-.017em; }
 #start-file-limit { margin-top:.15rem; color:var(--start-muted); font-size:.875rem; line-height:1.45; }
-#quick-open-pdf.start-picker { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:.55rem; flex:none; min-height:48px; padding:.72rem 1.15rem; border:1px solid #183d55; border-radius:9px; background:#1b415a; color:white; font:650 1rem/1.4 system-ui,sans-serif; cursor:pointer; }
-.start-picker input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
-.start-picker input::file-selector-button { cursor:pointer; }
-#quick-open-pdf.start-picker:focus-within,.start-screen :is(button,summary):focus-visible { outline:3px solid #1a719b; outline-offset:3px; }
-#quick-open-pdf:has(input:disabled) { opacity:.65; }
+#quick-open-pdf.start-picker { display:block; flex:0 0 auto; width:min(100%,11.5rem); }
+.start-drop { cursor:pointer; }
+.start-drop[hidden],.picker-help[hidden],.start-recovery[hidden] { display:none; }
+/* Paint the browser file button itself. The whole surrounding label also activates it. */
+input.native-pdf-picker { display:block; width:100%; height:48px; margin:0; padding:0; border:0; border-radius:8px; color:var(--start-ink,#183144); background:transparent; cursor:pointer; font:650 1rem/1.35 system-ui,sans-serif; overflow:hidden; }
+input.native-pdf-picker::file-selector-button { width:100%; height:48px; margin:0; padding:0 .6rem; border:1px solid #183d55; border-radius:8px; background:#1b415a; color:white; font:inherit; cursor:pointer; }
+input.native-pdf-picker:focus-visible,.start-screen :is(button,summary,a):focus-visible { outline:3px solid #1a719b; outline-offset:3px; }
+input.native-pdf-picker:disabled { opacity:.6; cursor:wait; }
+.start-recovery { padding:1rem; background:#f0f5f7; border:1px solid #cbd8df; border-radius:10px; }
+.start-recovery p,.picker-help p { margin:.3rem 0; }
+.start-recovery a,.picker-help a,.picker-help button { color:#195271; text-underline-offset:.18em; }
+.picker-help { margin-top:.35rem; color:var(--start-muted); font-size:.89rem; line-height:1.5; }
+.picker-help summary { width:fit-content; min-height:44px; align-content:center; padding:.65rem 0; cursor:pointer; color:#37576a; }
+.picker-help a,.picker-help button,.start-recovery a { display:inline-flex; align-items:center; min-height:44px; margin-right:1rem; }
+.picker-help button { background:none; border:0; padding:0; text-decoration:underline; font:inherit; cursor:pointer; }
+.picker-help button[hidden],.start-screen button[hidden] { display:none; }
+.picker-help #picker-note:empty { display:none; }
 .start-progress { margin:0; color:var(--start-ink); font-size:.95rem; line-height:1.5; }
 .start-progress:not(:empty) { margin:.65rem 0 0; display:flex; align-items:center; gap:.6rem; }
 .start-progress:not(:empty)::before { content:""; flex:none; width:.8rem; height:.8rem; border:2px solid #b6c6cf; border-top-color:#285876; border-radius:50%; animation:start-turn .8s linear infinite; }
@@ -53,7 +65,7 @@
 .start-screen .start-touch-hint { display:none; }
 @media(hover:hover) {
  .start-share:hover { background:#f0f5f7; }
- #quick-open-pdf.start-picker:hover { background:#123348; }
+ input.native-pdf-picker:hover::file-selector-button { background:#123348; }
  .start-guide summary:hover,.start-install:hover { color:#0d5c83; }
 }
 @media(pointer:coarse), (max-width:600px) {
@@ -72,10 +84,15 @@
  .start-drop { flex-direction:column; align-items:stretch; gap:1rem; padding:1.1rem; border:1px solid #c8d7df; }
  .start-file-info { gap:.65rem; }
  .start-document { width:40px; height:44px; }
- .start-picker { width:100%; }
+ #quick-open-pdf.start-picker { width:100%; }
  .start-session-note { margin-bottom:1.35rem; }
  .start-guide dl>div { grid-template-columns:1fr; gap:.15rem; }
 }
 @media(max-width:360px) {
  .start-brand { font-size:.875rem; }.start-share { gap:.25rem; font-size:.85rem; }
 }
+
+#argus-add-files.native-pdf-picker { width:min(100%,14rem); margin:0 auto; background:transparent; color:#183144; }
+
+.toolbar-add-report:focus-within { outline:3px solid #1a719b; outline-offset:3px; }
+.toolbar-add-report[aria-disabled="true"] { opacity:.55; cursor:wait; }
