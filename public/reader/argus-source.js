@@ -1,5 +1,5 @@
 import {printedBounds} from './cell-evidence.js';
-import { compact, keyFor, financialValue, VALUE_PATTERN, PARSER_VERSION } from './financial-data.js';
+import { compact, keyFor, financialValue, accountingBasis, VALUE_PATTERN, PARSER_VERSION } from './financial-data.js';
 import { positionedLines } from './pdf-document.js';
 
 export function sourceFacts(document) {
@@ -53,6 +53,29 @@ export function readScores(document, fallback) {
   return fallback;
 }
 
+// Prose can use parentheses either for a loss or simply for an aside.
+const quotedAmount = String.raw`(?:(?:[+−-]\s*)?[$€£¥]\s*|[$€£¥]\s*[+−-]\s*|[+−-]?)(?:\d[\d,]*(?:\.\d+)?|\.\d+)`;
+const quotedUnit = String.raw`%|billion|million|trillion|basis points|per share`;
+const quotedPattern = new RegExp(`(${quotedAmount})(?:\\s*[–−-]\\s*(${quotedAmount}))?(?:\\s*(${quotedUnit}))?`,'gi');
+const closingQuote = new RegExp(`^\\s*\\)(?:\\s+(${quotedUnit}))?`,'i');
+const normalizedAmount = s => s.replace(/\s/g,'').replace(/^([$€£¥])([+−-])/,'$2$1');
+function readQuantity(sentence,m) {
+  const before=sentence.slice(0,m.index),opening=before.match(/\(\s*$/);
+  const end=m.index+m[0].length,closing=opening && sentence.slice(end).match(closingQuote);
+  const start=closing?opening.index:m.index,stop=closing?end+closing[0].length:end;
+  const unit=(m[3] || closing?.[1] || '').toLowerCase();
+  const raw=sentence.slice(start,stop), first=normalizedAmount(m[1]);
+  const number=first+(m[2]?' to '+normalizedAmount(m[2]):'')+(unit==='%'?'%':'');
+  const value={...financialValue(number),raw,...(unit?(/^(?:billion|million|trillion)$/.test(unit)?{scale:unit}:{unit}):{})};
+  const loss=/\bloss(?:es)?(?:\s+of)?\s*$/i.test(sentence.slice(0,start));
+  if(value.status==='number' && loss)value.value=-Math.abs(value.value);
+  else if(closing && !/^[+−-]/.test(first)){
+    // A parenthetical target, for example, is not evidence of a negative price.
+    value.value=null;value.status='unresolved';delete value.range;delete value.endpoints;
+  }
+  return {...value,context:sentence.slice(Math.max(0,start-60),stop+65)};
+}
+
 export function statementsFromSections(report, document = {}) {
   const sections = (report.sections || report.sectorSections || []).filter(s => s.found);
   const observations = [], updates = [];
@@ -72,27 +95,15 @@ export function statementsFromSections(report, document = {}) {
       if (/\b(?:our|we)\b[^.]{0,100}\b(?:estimate|forecast|expect|project|look for)\b/i.test(sentence)) origins.push('Argus estimate');
       if (/\bconsensus\b/i.test(sentence)) origins.push('consensus');
       const forward = /\b(?:guidance|estimate|forecast|expect|project|look for|guiding)\b/i.test(sentence);
-      const quantities = [...sentence.matchAll(/(?:[$€£¥]\s*)?[−-]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?:\s*[–−-]\s*[$€£¥]?[−-]?(?:\d[\d,]*(?:\.\d+)?|\.\d+))?(?:\s*(?:%|billion|million|trillion|basis points|per share))?/gi)]
-        .filter(m => /[$€£¥%.]|billion|million|trillion|basis points|per share/.test(m[0]))
-        .map(m => {
-          const prior = sentence.slice(Math.max(0, m.index - 50), m.index);
-          const raw = compact(m[0]);
-          const suffix = raw.match(/\s*(billion|million|trillion|basis points|per share)$/i)?.[1];
-          const numericText = raw.replace(/\s*(billion|million|trillion|basis points|per share)$/i, '')
-            .replace(/(\d)\s*([–−-])\s*([$€£¥]?\d)/g, '$1 $2 $3');
-          const value = { ...financialValue(numericText), raw,
-            ...(suffix ? (/billion|million|trillion/i.test(suffix) ? { scale: suffix.toLowerCase() } : { unit: suffix.toLowerCase() }) : {}) };
-          if (/loss(?:es)?(?:\s+of)?\s*$/i.test(prior) && value.value !== null) value.value = -Math.abs(value.value);
-          return { ...value, context: sentence.slice(Math.max(0, m.index - 60), m.index + m[0].length + 65),
-            // Ambiguous multi-value sentences remain source excerpts. We do not
-            // label every amount with the sentence's first year or first origin.
-            period: periods.length === 1 ? periods[0] : null, origins: [...origins], validation: 'source-excerpt' };
-        });
+      const quantities = [...sentence.matchAll(quotedPattern)]
+        .map(m => readQuantity(sentence,m))
+        .filter(v => /[$€£¥%.]|billion|million|trillion|basis points|per share/i.test(v.raw))
+        .map(v => ({...v,period:periods.length===1?periods[0]:null,origins:[...origins],validation:'source-excerpt'}));
       const metric = sentence.match(/\b(?:our|new)\s+(?:(?:FY)?\d{2,4}\s+)?(.{2,65}?)\s+(?:guidance|estimate|forecast)\b/i)?.[1];
       const evidence = { metric: metric || section.title, raw: sentence, quantities, periods, contextPeriod: previousPeriod,
         sourcePage: section.page || null, sourcePages: section.sourcePages || [section.page].filter(Boolean), section: section.title,
         provider: 'Argus', reportType: report.type, reportDate: report.reportDate, sourceFile: report.fileName,
-        periodType: forward ? 'forward-looking statement' : 'reported statement', basis: /non[ -]?GAAP|adjusted/i.test(sentence) && /\bGAAP\b/i.test(sentence.replace(/\bnon[ -]?GAAP\b/gi,'')) ? 'mixed (GAAP and adjusted)' : /non[ -]?GAAP|adjusted/i.test(sentence) ? 'adjusted' : /\bGAAP\b/.test(sentence) ? 'GAAP' : /\bcore\b/i.test(sentence) ? 'core' : 'not specified',
+        periodType: forward ? 'forward-looking statement' : 'reported statement', basis: accountingBasis(sentence),
         origins, parserVersion: PARSER_VERSION, validation: 'source-excerpt' };
       const beginning = sentence.split(' ').slice(0, 9).join(' ');
       const foundPage = document.pages?.find(p => compact(p.items.map(i => i.text).join(' ')).includes(beginning));

@@ -19,7 +19,7 @@ const unique=a=>[...new Set(a.filter(v=>v!=null && v!==''))];
 const context=m=>JSON.stringify([m.id,m.unit,m.sourceUnit||'',m.modelDate||'',m.priorModelDate||'',m.fiscalEnd||'',m.basis||'']);
 const parts=m=>m.series||m.pairs;
 const key=(m,v)=>m.series?columnIdentity(v):v.year;
-const signature=(m,v)=>m.series?JSON.stringify([v.value,v.validation]):JSON.stringify([v.current,v.prior,m.validation]);
+const signature=(m,v)=>m.series?JSON.stringify([v.value,v.validation]):JSON.stringify(['current','prior'].map(k=>[v[k],m.pairSources?.[v.year]?.[k]?.validation || m.validation]));
 function overlapsDiffer(a,b){
   const indexed=new Map(parts(a).map(v=>[key(a,v),signature(a,v)]));
   return parts(b).some(v=>indexed.has(key(b,v))&&indexed.get(key(b,v))!==signature(b,v));

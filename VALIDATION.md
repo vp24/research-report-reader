@@ -1,6 +1,12 @@
-# Release checks — 4.13.0
+# Release checks — 4.14.0
 
-Updated December 4, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+Updated December 6, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+
+## Intake and source fidelity (4.14)
+
+Reproduced two failures in the preceding code: dropping a PDF before boot completed left the library empty, and a collision in one printed table column cleared independently aligned years. Browser tests now cover a cold drop, choosing and dropping in either order, leaving before boot, cancelling both Morningstar shortcuts, and recovering an additional file on return from the OS picker. The generated-PDF test opens a period on a phone, reads the confirmed figures, and follows the disputed revision to the correct source page. No report or filename is sent to a server.
+
+Invented Morningstar and Argus PDFs test a negative actual, a genuine zero, a printed N/A, two values under one heading, and a stray value outside the grid. Tests compare per-cell evidence, both revision dates, the overview, the text export, and comparisons. Separate tests cover accounting terms and explicit signs in analyst quotes. The 24-report reference run matched 1,375 independently transcribed cells from 132 tables. Across all 426 tested period selections, 3,052 displayed values retained their figure or status; 668 were matched to the independent transcriptions. Independent position checks located 952 figures on the original pages. These checks overlap and do not establish an accuracy percentage for unfamiliar layouts.
 
 ## File selection (4.13)
 
@@ -18,7 +24,7 @@ The 24 reference reports were reopened through the new picker. The 426 period se
 
 | Check | Result | What it establishes |
 |---|---:|---|
-| Unit and packaging tests | 63 passed | Source units, actual/forecast boundaries, current/prior, missing and ambiguous values, session identity, grouping, vendor file hashes and release contents. Generated PDFs challenge split tables, conflicting units/editions, repeated or reordered headings, missing fields, and summary versus series values. |
+| Unit and packaging tests | 68 passed | Source units, actual/forecast boundaries, current/prior, missing and ambiguous values, session identity, grouping, vendor file hashes and release contents. Generated PDFs challenge split tables, conflicting units/editions, repeated or reordered headings, missing fields, and summary versus series values. |
 | Generated PDFs, real Chromium | 13 passed | A 320px viewport can reach every period, open its original evidence, download matching text, add three same-named Argus files without confusing them, choose one fiscal year and restore all years, inspect a split revision, identify a scan versus an unsupported file, and clear on refresh. No licensed PDFs needed. |
 | Original handoff regressions | 88 passed | The original suite was run against the current parser and bundled engine using the 24 reference PDFs: Morningstar plus Argus Analyst, A6 and Options for six issuers. |
 | Independent source checks | 10 passed | Six Argus categorical comparisons with independent Poppler text, non-USD layout, and cross-page revisions, a real chart with one label removed or an unfamiliar color, and independent printed-location checks. |

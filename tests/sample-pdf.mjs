@@ -67,3 +67,17 @@ export function historyExample(type) {
    [32,597,'Dividend'],[241,597,quant?'0.41':'0.11'],[322,597,quant?'0.42':'0.12'],[403,597,quant?'0.43':'0.13'],
    [32,576,'Adjusted earnings'],[241,576,'(0.52)'],[322,576,'0.00'],[403,576,'1.36']]]);
 }
+
+// Printed collisions deliberately share an x coordinate; other columns remain independent.
+export function alignmentExample(provider='morningstar',offGrid=false) {
+ const xs=[225,306,387,468],years=['2036','2037','2038','2039'];
+ const header=(y,labels)=>labels.map((v,i)=>[xs[i],y,v]);
+ const values=(y)=>[...header(y,['(4.50)','8.80','0','N/A']),[offGrid?145:xs[1],y-.9,'6.60']];
+ if(provider==='argus')return pdfFromPages([[[32,754,'Argus Analyst Report'],[32,728,'Fictional Instruments'],[310,728,'(NYSE: FIXX)'],
+   [32,705,'Report Created May 05, 2040'],[32,660,'Growth Analysis'],...header(640,years),[32,615,'Adjusted earnings'],...values(615)]]);
+ return pdfFromPages([[[32,751,'Morningstar Equity Analyst Report'],[32,725,'Fictional Instruments (FIXX)'],[32,695,'Report as of 8 May 2036']],
+  [[32,752,'Morningstar Valuation Model Summary'],[32,705,'Financials as of 6 May 2036'],[xs[0],705,'Actual'],[xs[2],705,'Forecast'],
+   [32,685,'Fiscal Year, ends 30 Jun'],...header(685,years),[32,660,'Revenue (EUR Bil)'],...values(660)],
+  [[32,731,'Forecast Revisions as of 6 May 2036'],[251,731,'2038'],[412,731,'2039'],[32,707,'Prior data as of 9 Feb 2036'],
+   ...header(707,['Current','Prior','Current','Prior']),[32,681,'Revenue (EUR Bil)'],...values(681)]]);
+}

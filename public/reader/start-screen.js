@@ -20,7 +20,7 @@ export function fileSelectionProblem(files) {
 
 // The file picker is a native control. Keep its selection even if the reader
 // modules have not arrived yet; no PDF bytes are sent with those requests.
-export function setupStartScreen(loadReader) {
+export function setupStartScreen(loadReader, initialFiles = []) {
   const byId=id=>document.getElementById(id);
   const input=byId('start-files'), guide=byId('empty-open-argus'), zone=byId('drop-zone');
   const progress=byId('start-progress'), error=byId('operation-error');
@@ -88,8 +88,6 @@ export function setupStartScreen(loadReader) {
   input.addEventListener('change',selection);
   window.addEventListener('focus',selection);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)selection();});
-  // A slow first visit can leave a selection made before this module ran.
-  if(input.files?.length)selection();
   guide.addEventListener('click',()=>start(null));
   byId('dismiss-error').addEventListener('click',()=>{
     error.hidden=true;
@@ -107,4 +105,5 @@ export function setupStartScreen(loadReader) {
     if(files.length)void start(files);
   });
   window.addEventListener('pagehide',()=>{generation++;busy(false);input.value='';note.textContent='';help.open=false;resetDrag();});
+  if(initialFiles.length)void start(initialFiles);
 }

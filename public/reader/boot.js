@@ -26,7 +26,7 @@ function loadReader() {
     .catch(error=>{reader=null;throw error;});
   return reader;
 }
-setupStartScreen(loadReader);
+export function startIntake(files) { setupStartScreen(loadReader, files); }
 // Optional shortcuts and comparisons must never hold up the file chooser.
 import('./install-reader.js').then(m=>{
   m.setupInstall();

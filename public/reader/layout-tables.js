@@ -48,8 +48,8 @@ export function readAlignedRows(page, schema, options = {}) {
     pendingLabel = '';
     if (!label || /^(?:Fiscal Year|Current$|Prior$|Page\b|©|Please see|Actual$|Forecast$|Source:)/i.test(label)) continue;
     if (numeric.length < Math.min(2, columns.length) && !options.allowSparse) continue;
-    const values = columns.map(() => null), buckets = columns.map(() => []);
-    let ambiguous = false;
+    const buckets = columns.map(() => []), weak = new Set();
+    let unplaced = false;
     for (const item of numeric) {
       // Right-aligned financial columns retain their boundary even for wide
       // currency/range tokens. Period headings and values share a right edge.
@@ -57,23 +57,35 @@ export function readAlignedRows(page, schema, options = {}) {
       const index = distances.indexOf(Math.min(...distances));
       const localGap = Math.min(columns[index + 1] ? columns[index + 1].x - columns[index].x : spacing,
         columns[index - 1] ? columns[index].x - columns[index - 1].x : spacing);
-      if (distances[index] > localGap * .49) { ambiguous = true; continue; }
+      const nextDistance = Math.min(...distances.filter((_, j) => j !== index));
+      if (distances[index] > localGap * .49 || nextDistance - distances[index] <= Math.min(.75, localGap * .025)) {
+        unplaced = true; continue;
+      }
+      if (distances[index] > localGap * .25) weak.add(index);
       buckets[index].push(item);
     }
-    buckets.forEach((items, i) => {
-      const raw = compact(items.map(i=>i.text).join(' '));
-      if (raw && VALUE_PATTERN.test(raw)) values[i] = raw;
-      else if (items.length) ambiguous = true;
+    const joined = buckets.map(items => compact(items.map(i=>i.text).join(' ')));
+    const collision = joined.some(raw => raw && !VALUE_PATTERN.test(raw));
+    const cellValidation = joined.map((raw,i) => {
+      // An off-grid token cannot be isolated. For a confined collision only
+      // retain siblings with an independent, close match to their own heading.
+      if (unplaced || (collision && (!raw || weak.has(i) || !VALUE_PATTERN.test(raw)))) return 'review-alignment';
+      return raw ? 'aligned' : 'not-captured';
     });
-    // A shifted row must not attach its first number to an unrelated year.
-    if (numeric.length === columns.length && values.some(v => v == null)) ambiguous = true;
-    const row = { key: keyFor(label), label, values: ambiguous ? columns.map(() => null) : values,
-      cellBounds:buckets.map((bucket,i)=>!ambiguous&&values[i]!=null?printedBounds(bucket):null),
+    const values = joined.map((raw,i) => cellValidation[i] === 'aligned' ? raw : null);
+    const validation = cellValidation.every(v=>v==='aligned') ? 'aligned' :
+      cellValidation.every(v=>v==='review-alignment') ? 'review-alignment' : 'incomplete';
+    const row = { key: keyFor(label), label, values, cellValidation,
+      cellBounds:buckets.map((bucket,i)=>values[i]!=null?printedBounds(bucket):null),
       rawValues: numeric.map(i => i.text), sourcePage: page.number,
-      validation: ambiguous ? 'review-alignment' : values.some(v => v == null) ? 'incomplete' : 'aligned',
+      validation,
       unit: unitFor(label, schema.unitContext), bounds: { left: schema.left, top: line.y - Math.max(...line.items.map(i => i.height || 8)), right: schema.right, bottom: line.y + 2 } };
-    if (ambiguous || values.some(v => v == null)) issues.push({ section: schema.title, metric: label, sourcePage: page.number,
-      reason: ambiguous ? 'The row does not align with the printed columns. Raw values are preserved for source review.' : 'A printed column has no captured value; later values have not been shifted.', rawValues: row.rawValues });
+    if (validation !== 'aligned') {
+      const affected = columns.filter((_,i)=>values[i]==null).map(c=>c.label).join(', ');
+      const reason = unplaced ? 'A value could not be assigned to a printed column; check the original row.' :
+        (collision ? 'Check the printed alignment for ' : 'No value captured for ') + affected + '.';
+      issues.push({ section: schema.title, metric: label, sourcePage: page.number, reason, rawValues: row.rawValues });
+    }
     rows.push(row);
   }
   return { rows, issues };

@@ -3,26 +3,6 @@ const metadataFields=['title','ticker','exchange','provider','reportDate','model
 export const pdfHash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const clone=value=>structuredClone(value);
 
-function chooseFiles(provider){
- return new Promise((resolve,reject)=>{
-  const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf';input.multiple=provider==='argus';input.hidden=true;document.body.append(input);
-  let settled=false;
-  const finish=(value,error)=>{if(settled)return;settled=true;input.remove();error?reject(error):resolve(value);};
-  input.addEventListener('cancel',()=>finish({documents:[]}));
-  input.addEventListener('change',async()=>{
-   try{
-    const files=[...input.files];
-    if(files.length>(provider==='argus'?3:1))throw new Error('Choose one Morningstar PDF or up to three Argus PDFs.');
-    if(files.some(f=>f.size>60*1024*1024))throw new Error('Choose PDF files smaller than 60 MB each.');
-    const documents=[];
-    for(const f of files)documents.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())});
-    finish({documents});
-   }catch(error){finish(null,error);}
-  });
-  input.click();
- });
-}
-
 export function createSessionApi({onChange=()=>{},confirmRemoval=message=>window.confirm(message)}={}){
  const records=new Map(),urls=new Map();let generation=0;
  const summary=({snapshot,signature,...record})=>clone({...record,documents:record.documents.map(({bytes,...d})=>d)});
@@ -54,7 +34,6 @@ export function createSessionApi({onChange=()=>{},confirmRemoval=message=>window
  }
  return{
   hasReports:()=>records.size>0,
-  openReports:chooseFiles,
   importPdf:({name,bytes})=>upload([{name,bytes}],'Morningstar'),
   importBundle:({documents,updateId})=>upload(documents,'Argus',updateId),
   listReports:async()=>[...records.values()].sort((a,b)=>b.lastOpenedAt.localeCompare(a.lastOpenedAt)).map(summary),

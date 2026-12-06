@@ -873,10 +873,15 @@ function revisionMetric(table,row,id,label,unit,sourcePage=null){
   const pairs = [];
   const years = table.columns.map((column) => column.year)
     .filter((year, index, values) => year && values.indexOf(year) === index);
-  years.forEach((year) => {
-    const raw = variant => row.values[table.columns.findIndex(c => c.year===year && c.variant===variant)] ?? null;
-    const current = raw("current"), prior = raw("prior");
-    pairs.push({ year, current, prior });
+  const pairSources = {};
+  years.forEach(year => {
+    const at = variant => table.columns.findIndex(c => c.year===year && c.variant===variant);
+    const proof = i => ({...cellEvidence(row,i),validation:i < 0 ? 'not-captured' : row.cellValidation?.[i] || row.validation});
+    const current = at('current'), prior = at('prior');
+    pairs.push({year,current:row.values[current] ?? null,prior:row.values[prior] ?? null});
+    pairSources[year] = {sourceTableId:table.id,sourceSection:table.title,page:row.sourcePage || table.sourcePage || sourcePage,
+      bounds:row.bounds || null,current:proof(current),prior:proof(prior),validation:row.validation,
+      modelDate:table.asOf || null,priorModelDate:table.priorAsOf || null};
   });
   return {
     id,
@@ -885,7 +890,7 @@ function revisionMetric(table,row,id,label,unit,sourcePage=null){
     sourceUnit: row.unit || unitFor(row.label) || null,
     modelDate:table.asOf || null,priorModelDate:table.priorAsOf || null,fiscalEnd:table.fiscalYearEnd || null,
     sources:[{tableId:table.id,rowKey:row.key,page:row.sourcePage || table.sourcePage || sourcePage}],
-    pairSources:Object.fromEntries(pairs.map(({year})=>[year,{sourceTableId:table.id,sourceSection:table.title,page:row.sourcePage || table.sourcePage || sourcePage,bounds:row.bounds || null,current:cellEvidence(row,table.columns.findIndex(c=>c.year===year&&c.variant==='current')),prior:cellEvidence(row,table.columns.findIndex(c=>c.year===year&&c.variant==='prior')),validation:row.validation,modelDate:table.asOf || null,priorModelDate:table.priorAsOf || null}])),
+    pairSources,
     sourcePage: row.sourcePage || table.sourcePage || sourcePage || null,
     sourceLabel: row.label,
     sourceBounds: row.bounds || null,
@@ -1065,8 +1070,7 @@ function buildDataIntegrity(facts, forecastModel) {
   const revisionsComplete = requiredRevisionIds.every((id) => {
     const rows=revisionMetrics.filter(m=>m.id===id);
     return rows.length>0 && rows.every(m=>!m.conflicting && m.pairs.length && m.pairs.every(p=>
-      (m.pairSources?.[p.year]?.validation || m.validation)!=='review-alignment' &&
-      [p.current,p.prior].every(v=>financialValue(v).status==='number')));
+      ['current','prior'].every(k=>(m.pairSources?.[p.year]?.[k]?.validation || m.validation)!=='review-alignment' && financialValue(p[k]).status==='number')));
   });
   addCheck(
     "forecast-revisions",
@@ -1430,7 +1434,7 @@ export function buildPlainTextSummary(report, savedPreferences = {}) {
         important.revisions.metrics.forEach((metric) => {
           metric.pairs.forEach((pair) => {
             const proof=metric.pairSources?.[pair.year] || {};
-            lines.push(`${metric.label} ${pair.year}: current ${sourceTextValue(pair.current,proof.validation || metric.validation)}; prior ${sourceTextValue(pair.prior,proof.validation || metric.validation)}${unitLabel(metric) ? ` (${unitLabel(metric)})` : ""}${proof.page || metric.sourcePage ? ` · p. ${proof.page || metric.sourcePage}` : ""}${metric.contextNote ? ` · ${metric.contextNote}` : ""}`);
+            lines.push(`${metric.label} ${pair.year}: current ${sourceTextValue(pair.current,proof.current?.validation || proof.validation || metric.validation)}; prior ${sourceTextValue(pair.prior,proof.prior?.validation || proof.validation || metric.validation)}${unitLabel(metric) ? ` (${unitLabel(metric)})` : ""}${proof.page || metric.sourcePage ? ` · p. ${proof.page || metric.sourcePage}` : ""}${metric.contextNote ? ` · ${metric.contextNote}` : ""}`);
           });
         });
       }
@@ -1480,7 +1484,7 @@ export function buildPlainTextSummary(report, savedPreferences = {}) {
       lines.push(table.title.toUpperCase());
       lines.push(["Metric", ...selectedColumns.map((column) => column.label)].join("\t"));
       table.rows.forEach((row) => {
-        lines.push([row.label, ...selectedColumns.map((column) => row.values[column.sourceIndex])].join("\t"));
+        lines.push([row.label, ...selectedColumns.map(({sourceIndex:i}) => sourceTextValue(row.values[i],row.cellValidation?.[i] || row.validation))].join("\t"));
       });
     }
   }

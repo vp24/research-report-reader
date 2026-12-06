@@ -12,31 +12,50 @@
   const root = new URL('/', location.href).href;
   el('picker-link').href = root;
   el('startup-link').href = root;
-  function pending() {
-    if (input.files && input.files.length) progress.textContent = 'Selected ' + (input.files.length === 1 ? input.files[0].name : input.files.length + ' PDFs') + ' · Starting the reader…';
+  let staged = [];
+  function remember(files) {
+    if (!files || !files.length) return;
+    staged = Array.from(files); // A dropped FileList is only readable during the event.
+    progress.textContent = 'Selected ' + (staged.length === 1 ? staged[0].name : staged.length + ' PDFs') + ' · Starting the reader…';
   }
-  function discard() { input.value = ''; progress.textContent = ''; }
+  function pending() { remember(input.files); }
+  function isFileDrag(e) { return Array.from(e.dataTransfer?.types || []).includes('Files'); }
+  function drag(e) { if (isFileDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }
+  function drop(e) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer.files.length) { input.value = ''; remember(e.dataTransfer.files); }
+  }
+  function discard() { staged = []; input.value = ''; progress.textContent = ''; }
   window.addEventListener('pagehide', discard);
   function cleanup() {
     window.removeEventListener('pagehide', discard);
     clearTimeout(slow);
     input.removeEventListener('input', pending);
     input.removeEventListener('change', pending);
+    document.removeEventListener('dragover', drag);
+    document.removeEventListener('drop', drop);
   }
   function unavailable() {
-    cleanup(); zone.hidden = true; input.disabled = true; progress.textContent = ''; input.value = '';
+    cleanup(); discard(); zone.hidden = true; input.disabled = true;
     recovery.hidden = false;
     el('startup-title').textContent = 'The reader didn’t finish loading';
     el('startup-message').textContent = 'Check your connection, then reopen the website in your browser and choose the PDF again.';
   }
   input.addEventListener('input', pending);
   input.addEventListener('change', pending);
-  // FileList remains on the input until the real intake listener has taken it.
+  document.addEventListener('dragover', drag);
+  document.addEventListener('drop', drop);
   zone.hidden = false; input.disabled = false; help.hidden = false; recovery.hidden = true;
   const slow = setTimeout(function () {
     recovery.hidden = false;
     el('startup-title').textContent = 'The reader is taking longer to load';
     el('startup-message').textContent = 'You can wait here, or reopen the website and choose your PDF again.';
   }, 10000);
-  import('./boot.js').then(function () { cleanup(); recovery.hidden = true; }, unavailable);
+  import('./boot.js').then(function (reader) {
+    pending(); // A device picker can populate files without firing change.
+    const files = staged;
+    cleanup(); discard(); recovery.hidden = true;
+    reader.startIntake(files);
+  }).catch(unavailable);
 }());
