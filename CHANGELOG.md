@@ -1,3 +1,9 @@
+# 4.14.0 — December 6, 2026
+
+- Choosing or dropping a file before startup finishes now opens the last selection exactly once. Leaving first discards it. The Morningstar shortcuts use native file choosers, and cancelling leaves the report usable. Returning from Files can recover a second report even without a change event.
+- Keep independently aligned Morningstar and Argus years visible when two values collide in another column. Flag the uncertain field, including just one side of a forecast revision, in tables, single-period and metric views, and exports. If a number falls outside the grid, keep the whole row for source review.
+- Separate “unadjusted” from “adjusted” and preserve explicit minus signs in Argus excerpts. Parentheses alone in narrative prose do not establish a loss.
+
 # 4.13.0 — December 4, 2026
 
 - The native file button and the whole first-screen box open the picker. A nearby help link opens the reader outside an embedded browser. Where supported, a second system chooser is available.

@@ -1,8 +1,10 @@
 # Read first for the next change
 
-The opening box is a label around a visible native file control. A small relative classic script (launch.js) enables it on the website and shows the published link if opened from disk. The Argus dialog owns its native control. `start-screen.js` preserves an early selection and hands it to the reader once; `boot.js` loads extraction and report controls on demand. Home/report mode owns sidebar visibility, error placement and focus. The PDF parser and financial views are unchanged in this release.
+All web pickers are native controls. The startup script keeps the latest file choice or drop in memory until the reader is ready. A focus event can recover a selection when Files returns without a change event. The Argus and Morningstar dialogs own their pickers; opening or cancelling one does not lock the workspace.
 
-Current release: 4.13.0, session-only static website. This supersedes v4.3's
+Positioned table rows carry per-cell validation. If a collision is confined to one printed column, keep the other clearly anchored values and their precise source bounds; numbers outside the grid require row-level review. Current and previous revision cells carry their own validation in the short view, full tables, phone views and text export.
+
+Current release: 4.14.0, session-only static website. This supersedes v4.3's
 Node/SQLite account-and-library architecture at the user's explicit request.
 The user wants a simple public link, free/cheap hosting, phone and desktop use,
 and no programmer setup for readers. Long-term report saving is no longer needed.

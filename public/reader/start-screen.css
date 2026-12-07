@@ -94,5 +94,6 @@ input.native-pdf-picker:disabled { opacity:.6; cursor:wait; }
 
 #argus-add-files.native-pdf-picker { width:min(100%,14rem); margin:0 auto; background:transparent; color:#183144; }
 
-.toolbar-add-report:focus-within { outline:3px solid #1a719b; outline-offset:3px; }
+.provider-shortcut:has(input),.provider-dialog-option:has(input) { cursor:pointer; }
+.provider-shortcut:focus-within,.provider-dialog-option:focus-within,.toolbar-add-report:focus-within { outline:3px solid #1a719b; outline-offset:3px; }
 .toolbar-add-report[aria-disabled="true"] { opacity:.55; cursor:wait; }

@@ -29,11 +29,11 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", 
 
 const refs = {
   openPdf: document.querySelector("#open-pdf"),
-  sidebarOpenMorningstar: document.querySelector("#sidebar-open-morningstar"),
+  sidebarOpenMorningstar: document.querySelector("#sidebar-morningstar-file"),
   sidebarOpenArgus: document.querySelector("#sidebar-open-argus"),
   fileInput: document.querySelector("#pdf-file"),
   providerDialog: document.querySelector("#provider-dialog"),
-  chooseMorningstar: document.querySelector("#choose-morningstar"),
+  chooseMorningstar: document.querySelector("#dialog-morningstar-file"),
   chooseArgus: document.querySelector("#choose-argus"),
   dropOverlay: document.querySelector("#drop-overlay"),
   librarySearch: document.querySelector("#library-search"),
@@ -110,7 +110,6 @@ const sourceTableLabels = {
 let currentReport = null;
 let currentArgusBundle = null;
 let currentMode = null;
-let pendingProvider = null;
 let currentRecord = null;
 let sourceDocuments = [];
 let currentFileName = "";
@@ -556,7 +555,7 @@ function appendMetricUnit(label, metric) {
 
 function attachEvidence(cell,evidence){
   const parsed=financialValue(evidence.raw),states={'source-missing':'The report prints a dash or N/A','not-captured':'No value extracted; verify the original','not-meaningful':'Not meaningful (as reported)','nil':'Nil (as reported)','unresolved':'Unresolved format; preserved as printed','number':'Numeric format recognized; check the original','range':'Range preserved; check the original'};
-  const status=evidence.validation==='review-alignment'?'Ambiguous row alignment; do not rely on a year assignment':states[parsed.status] || parsed.status;
+  const status=evidence.validation==='review-alignment'?'Could not match this figure to its printed column':states[parsed.status] || parsed.status;
   cell.dataset.evidence=JSON.stringify({...evidence,status});
   if(!evidence.sourcePage)return cell;
   cell.tabIndex=0;cell.setAttribute('role','button');cell.setAttribute('aria-label',`${evidence.metric}, ${evidence.period}: ${cell.textContent}. View source.`);
@@ -659,7 +658,7 @@ function renderRevisionTable(revisions,report) {
     years.forEach((year, index) => {
       const pair=pairs.get(year),proof=metric.pairSources?.[year] || {};
       for(const variant of ['current','prior']){
-        const validation=proof.validation || metric.validation;
+        const validation=proof[variant]?.validation || proof.validation || metric.validation;
         const value=!pair?'·':validation==='review-alignment'?'Review':pair[variant]==null?'Not captured':formatModelValue(pair[variant],metric.unit,true);
         const cell=tagYear(make('td',variant==='current'?`revision-current-column${index?'':' revision-first-year'}`:'revision-prior-column muted-cell',value),year);
         if(pair)attachEvidence(cell,{metric:metric.sourceLabel || metric.label,tableId:proof.sourceTableId,section:proof.sourceSection,reportDate:report.reportDate,period:`${year} ${variant}`,variant,kind:'forecast revision',raw:pair[variant],sourcePage:proof.page || metric.sourcePage,sourceBounds:proof[variant]?.sourceBounds || proof.bounds || metric.sourceBounds,sourcePrecision:proof[variant]?.sourcePrecision || 'row',validation,basis:metric.basis,unit:metric.sourceUnit || metric.unit,modelDate:variant==='prior'?(proof.priorModelDate || metric.priorModelDate):(proof.modelDate || metric.modelDate)});
@@ -855,8 +854,9 @@ function renderSourceTables(report) {
     row.append(rowHeader);
     selectedColumns.forEach((column) => {
       const raw=rowData.values[column.sourceIndex],proof=rowData.cells?.[column.sourceIndex] || {};
-      const cell=make('td',column.period==='forecast'?'forecast-col':'',rowData.validation==='review-alignment'?'Review':raw ?? 'Not captured');
-      attachEvidence(cell,{metric:rowData.label,raw,period:column.label,kind:column.period,variant:column.variant,basis:proof.basis,unit:proof.unit,modelDate:proof.modelDate,validation:proof.validation || rowData.validation,sourceBounds:proof.sourceBounds || rowData.bounds,sourcePrecision:proof.sourcePrecision,sourcePage:rowData.sourcePage || active.sourcePage});row.append(cell);
+      const validation=proof.validation || rowData.cellValidation?.[column.sourceIndex] || rowData.validation;
+      const cell=make('td',column.period==='forecast'?'forecast-col':'',validation==='review-alignment'?'Review':raw ?? 'Not captured');
+      attachEvidence(cell,{metric:rowData.label,raw,period:column.label,kind:column.period,variant:column.variant,basis:proof.basis,unit:proof.unit,modelDate:proof.modelDate,validation,sourceBounds:proof.sourceBounds || rowData.bounds,sourcePrecision:proof.sourcePrecision,sourcePage:rowData.sourcePage || active.sourcePage});row.append(cell);
     });
     tbody.append(row);
   });
@@ -1167,7 +1167,7 @@ async function processDocuments(documents, providerHint = null, existingRecord =
 function showProviderDialog() {
   if (operationBusy) return;
   if (refs.providerDialog?.showModal) refs.providerDialog.showModal();
-  else openWithDesktopPicker("morningstar");
+  else refs.fileInput.click();
 }
 
 const argusImporter = createArgusImporter({
@@ -1176,49 +1176,20 @@ const argusImporter = createArgusImporter({
   commit: (docs, updateId) => runReportOperation(() => processDocuments(docs, 'argus', null, updateId))
 });
 
-function openWithDesktopPicker(provider) {
+function showArgusImporter() {
   if (operationBusy) return;
-  if (provider === 'argus') {
-    if (refs.providerDialog?.open) refs.providerDialog.close();
-    return argusImporter.show();
-  }
-  return runReportOperation(() => pickAndProcess(provider));
-}
-
-async function pickAndProcess(provider) {
-  const normalizedProvider = provider === "argus" ? "argus" : "morningstar";
   if (refs.providerDialog?.open) refs.providerDialog.close();
-
-  if (!window.desktopApi?.openReports) {
-    pendingProvider = normalizedProvider;
-    refs.fileInput.multiple = normalizedProvider === "argus";
-    refs.fileInput.click();
-    return;
-  }
-
-  try {
-    const result = await window.desktopApi.openReports(normalizedProvider);
-    if (!result?.documents?.length) return;
-    await processDocuments(result.documents, normalizedProvider);
-  } catch (error) {
-    setStatus("Could not add report", "error");
-    showError(error.message || "The file could not be opened.");
-  }
+  return argusImporter.show();
 }
-
-export function openStartFiles(files) {
-  pendingProvider=null;
-  return loadBrowserFiles(files);
-}
+export function openStartFiles(files) { return loadBrowserFiles(files); }
 export function openStartArgus() {
   const dialog=document.getElementById('argus-import-dialog');
   dialog.addEventListener('close',()=>{if(refs.emptyState.hidden)refs.workspaceTitle.focus({preventScroll:true});},{once:true});
-  openWithDesktopPicker('argus');
+  showArgusImporter();
 }
 
-function loadBrowserFiles(fileList) {
-  const files=Array.from(fileList || []), provider=pendingProvider;
-  pendingProvider=null; refs.fileInput.value='';
+function loadBrowserFiles(fileList,provider=null) {
+  const files=Array.from(fileList || []);
   if (!files.length) return;
   return runReportOperation(() => readBrowserFiles(files,provider));
 }
@@ -1332,15 +1303,24 @@ async function initialize() {
 }
 
 refs.openPdf.addEventListener("click", showProviderDialog);
-refs.chooseMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
-refs.chooseArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
+refs.chooseArgus.addEventListener("click", showArgusImporter);
+refs.sidebarOpenArgus.addEventListener("click", showArgusImporter);
 
-refs.sidebarOpenMorningstar.addEventListener("click", () => openWithDesktopPicker("morningstar"));
-refs.sidebarOpenArgus.addEventListener("click", () => openWithDesktopPicker("argus"));
-
-function toolbarSelection(){if(refs.fileInput.files?.length)void loadBrowserFiles(refs.fileInput.files);}
-refs.fileInput.addEventListener("input",toolbarSelection);
-refs.fileInput.addEventListener("change",toolbarSelection);
+// A native picker owns its own cancellation. Do not lock the report or
+// allocate a pending promise while the user is deciding whether to pick a file.
+const reportPickers=[refs.fileInput,refs.chooseMorningstar,refs.sidebarOpenMorningstar];
+function takeSelection(input) {
+  const files=Array.from(input.files || []);
+  if(!files.length || input.disabled) return;
+  input.value=''; // input, change and a returning focus can describe the same selection.
+  if(input===refs.chooseMorningstar && refs.providerDialog.open)refs.providerDialog.close();
+  if(input===refs.sidebarOpenMorningstar && mobileQuery.matches)setSidebarCollapsed(true);
+  void loadBrowserFiles(files,input===refs.fileInput?null:'morningstar');
+}
+for(const input of reportPickers)for(const name of ['input','change'])input.addEventListener(name,()=>takeSelection(input));
+const resumePickers=()=>reportPickers.forEach(takeSelection);
+window.addEventListener('focus',resumePickers);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumePickers();});
 refs.librarySearch.addEventListener("input", renderLibrary);
 refs.libraryProviderFilter?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-library-provider]");
@@ -1419,7 +1399,6 @@ document.addEventListener("drop", (event) => {
   event.preventDefault();
   dragDepth = 0;
   refs.dropOverlay.hidden = true;
-  pendingProvider = null;
   loadBrowserFiles(event.dataTransfer?.files);
 });
 
@@ -1464,7 +1443,7 @@ sidebar.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&mobileQuery.matches){setSidebarCollapsed(true);sidebarToggle.focus();}
  if(e.key==='Tab'&&mobileQuery.matches&&!sidebar.hidden){const items=[...sidebar.querySelectorAll('button:not([hidden]):not(:disabled),input,a,[tabindex=\"0\"]')].filter(n=>n.offsetParent!==null);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
 });
-sidebar.addEventListener('click',e=>{if(mobileQuery.matches && e.target.closest('[data-report-id], #open-pdf, #sidebar-open-morningstar, #sidebar-open-argus'))setSidebarCollapsed(true);});
+sidebar.addEventListener('click',e=>{if(mobileQuery.matches && e.target.closest('[data-report-id], #open-pdf, #sidebar-open-argus'))setSidebarCollapsed(true);});
 mobileQuery.addEventListener('change',()=>setSidebarCollapsed(mobileQuery.matches || preferredSidebar()));
 function resetSessionView() {
   sessionVersion++;
@@ -1476,7 +1455,7 @@ function resetSessionView() {
   for (const key of ['reportTitle','reportMeta','heroPrice','heroFairValue','heroPriceFve','heroMoat','heroMoatTrend','forecastDescription','priorityCoverage','qualityScore','qualityDetail']) refs[key].textContent = '';
   clear(document.getElementById('original-pdf-actions'));
   clear(refs.starRating);
-  refs.fileInput.value = '';
+  for(const input of reportPickers)input.value='';
   refs.librarySearch.value = '';
   activeLibraryProvider = 'all';
   refs.libraryProviderFilter.querySelectorAll('[data-library-provider]').forEach(b => b.classList.toggle('active', b.dataset.libraryProvider === 'all'));

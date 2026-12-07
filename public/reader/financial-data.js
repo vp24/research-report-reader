@@ -1,7 +1,7 @@
 import {cellEvidence} from './cell-evidence.js';
 // Source values are lossless. A display dash, Nil, NM and a numeric zero are
 // different states; ranges must never be reduced to their first endpoint.
-export const PARSER_VERSION = '4.13.0';
+export const PARSER_VERSION = '4.14.0';
 export const compact = value => String(value ?? '').replace(/\s+/g, ' ').trim();
 export const keyFor = value => compact(value).toLowerCase().replace(/\$/g, ' dollar ').replace(/%/g, ' percent ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const atom = '(?:[+−-]?(?:[$€£¥])?(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)(?:[BMKT]|%|x)?|\\((?:[$€£¥])?(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)(?:[BMKT]|%)?\\))';
@@ -35,10 +35,17 @@ export function unitFor(label, context = '') {
   return explicit || compact(context).match(/\(([^)]+)\)/)?.[1] || null;
 }
 export function accountingBasis(label, context = '') {
-  if (/adjusted|non[ -]?GAAP|normaliz|core\b/i.test(label)) return /core/i.test(label) ? 'core' : 'adjusted';
-  if(/\bGAAP\b/i.test(label))return 'GAAP';
-  if (/\bGAAP\b/.test(context) && !/non[ -]?GAAP/i.test(context)) return 'GAAP';
-  return 'not specified';
+  function explicit(text) {
+    const nonGaap=/\bnon[\s‐‑–—-]*GAAP\b/gi, gaap=/\bGAAP\b/i.test(text.replace(nonGaap,''));
+    const adjusted=/\badjusted\b|\bnormaliz(?:ed|ation)\b/i.test(text) || nonGaap.test(text);
+    if (gaap && adjusted) return 'mixed (GAAP and adjusted)';
+    if (adjusted) return 'adjusted';
+    if (/\bcore\b/i.test(text)) return 'core';
+    if (gaap) return 'GAAP';
+    if (/\bunadjusted\b/i.test(text)) return 'unadjusted';
+    return null;
+  }
+  return explicit(String(label || '')) || explicit(String(context || '')) || 'not specified';
 }
 export function attachProvenance(report, tables = report.tables || []) {
   report.observations ||= [];

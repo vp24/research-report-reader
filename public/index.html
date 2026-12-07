@@ -19,7 +19,7 @@
           Add research report
         </button>
         <div class="provider-shortcuts" aria-label="Add by provider">
-          <button id="sidebar-open-morningstar" class="provider-shortcut is-morningstar" type="button"><span>M</span> Morningstar</button>
+          <label id="sidebar-open-morningstar" class="provider-shortcut is-morningstar"><span aria-hidden="true">M</span> Morningstar<input id="sidebar-morningstar-file" class="sr-only" type="file" accept="application/pdf,.pdf" aria-label="Open a Morningstar PDF"></label>
           <button id="sidebar-open-argus" class="provider-shortcut is-argus" type="button"><span>A</span> Argus</button>
         </div>
 
@@ -54,7 +54,7 @@
           <div>
             <strong>This session only</strong>
             <span>PDFs stay in this tab. Refreshing or closing it clears the reports. Keep your original files.</span>
-            <small class="app-version">Web version 4.13</small>
+            <small class="app-version">Web version 4.14</small>
           </div>
         </div>
       </aside>
@@ -260,11 +260,11 @@
           <button class="dialog-close" value="cancel" aria-label="Close" type="submit">×</button>
         </div>
         <div class="provider-dialog-options">
-          <button id="choose-morningstar" class="provider-dialog-option" value="cancel" type="button">
+          <label id="choose-morningstar" class="provider-dialog-option">
             <span class="provider-logo morningstar-logo">M</span>
             <span><strong>Morningstar</strong><small>Open one Equity Analyst PDF</small><em>Best for fair value, moat, analyst narrative, and model tables</em></span>
             
-          </button>
+          <input id="dialog-morningstar-file" class="sr-only" type="file" accept="application/pdf,.pdf" aria-label="Choose a Morningstar PDF"></label>
           <button id="choose-argus" class="provider-dialog-option" value="cancel" type="button">
             <span class="provider-logo argus-logo">A</span>
             <span><strong>Argus</strong><small>Open one to three PDFs</small><em>Analyst + A6 + Options can be combined into one company view</em></span>

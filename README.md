@@ -1,4 +1,4 @@
-# Research Report Reader 4.13
+# Research Report Reader 4.14
 
 A public, static Morningstar and Argus PDF reader for phones and computers.
 It surfaces source financials, forecasts, targets and analyst reasoning, retaining
@@ -7,7 +7,7 @@ It does not generate an independent investment recommendation. On the opening sc
 
 All years open by default. Tap **View financials & forecasts**, then a metric such as **Net income** to see it across years, or tap a **year or quarter heading** to read the figures for that period in one list. Morningstar keeps the priority fields and both sides of a forecast revision together. Argus separates the annual and quarterly figures, and each historical table stays with its Analyst or A6 PDF. When the source explicitly separates actuals from estimates, wide tables start at that boundary; swipe to see earlier or later years. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
 
-If a chart misses a number, the other quarters and annual totals stay visible. “Not captured” means the reader found no value at that position; “Review” flags conflicting placement. A printed zero, dash or N/A keeps its original meaning. When you tap a value, the PDF viewer highlights the printed figure if its position is known.
+If a chart misses a number or two numbers collide in one table column, independently aligned quarters, years and forecast revisions stay visible. If the row cannot be aligned safely, open its original PDF page. “Not captured” means the reader found no value at that position; “Review” flags conflicting placement. A printed zero, dash or N/A keeps its original meaning. When you tap a value, the PDF viewer highlights the printed figure if its position is known.
 
 [Build checks and website download](https://github.com/vp24/research-report-reader/actions/workflows/verify.yml) · [Report an extraction error](https://github.com/vp24/research-report-reader/issues/new?template=reading-discrepancy.yml)
 
