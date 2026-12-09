@@ -1,3 +1,9 @@
+# 4.16.0 — December 9, 2026
+
+- Lead with the Argus Analyst rating, target, report price and valuation, then the annual and quarterly figures. Move document management and optional desktop reports below the main reading flow.
+- On phones, show a period per row for charts with one or two measures. Keep the original year and quarter labels, estimate markings, links and fiscal-year filter.
+- Read a historical year across the tables in one original PDF. Use the section menu to jump to commentary, revisions, additional sources or source checks when present. Options quotations stay separate from Analyst and A6 targets.
+
 # 4.15.0 — December 9, 2026
 
 - A single Argus PDF opens as a standalone report. Show only the sources actually selected, with direct access to the dated PDF. Combine PDFs is optional and keeps the reports separate.

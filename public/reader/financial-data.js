@@ -1,7 +1,7 @@
 import {cellEvidence} from './cell-evidence.js';
 // Source values are lossless. A display dash, Nil, NM and a numeric zero are
 // different states; ranges must never be reduced to their first endpoint.
-export const PARSER_VERSION = '4.15.0';
+export const PARSER_VERSION = '4.16.0';
 export const compact = value => String(value ?? '').replace(/\s+/g, ' ').trim();
 export const keyFor = value => compact(value).toLowerCase().replace(/\$/g, ' dollar ').replace(/%/g, ' percent ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const atom = '(?:[+−-]?(?:[$€£¥])?(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)(?:[BMKT]|%|x)?|\\((?:[$€£¥])?(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)(?:[BMKT]|%)?\\))';

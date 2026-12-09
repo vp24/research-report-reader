@@ -1,3 +1,9 @@
+# Release checks — 4.16.0
+
+December 9, 2026. Reopened a single Analyst PDF saved from a phone and a separate three-file desktop set. In local Chromium, the Analyst annual and quarterly charts kept four years and 16 quarters at narrow widths. Both the issuer and dated figures led the reading order. The three-report test kept the Analyst and A6 targets, prices, dates and historical tables separate. A year opened six historical groups in the Analyst PDF. Synthetic tests cover the filtered quarter rows, missing chart sections, optional source navigation and separate histories for identical years across two originals.
+
+The private regression set matched all 1,375 checked figures in 132 tables across 24 PDFs. Independent checks covered 952 printed positions and 668 reference figures among 3,052 cells in 426 period views. The checks overlap; they are not a general accuracy score or a physical-device test.
+
 # Release checks — 4.15.0
 
 Updated December 9, 2026. A separate mobile-exported Analyst PDF was selected through the native file input in local Chromium. The single report opened without a wizard. Checked source price, target, four annual periods, 16 quarters, five separate notes, two marked rating horizons and separate guidance and analyst revisions with different prior values. The source links opened the relevant pages. There was no external request, script error or page-level overflow at 320, 390, 412, 1024 and 1440 CSS pixels, and refresh cleared the report. This is browser testing, not a physical phone or a production-host check.

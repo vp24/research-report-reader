@@ -65,7 +65,7 @@ try{
    await tap('#cancel-related-argus');await closed();assert.equal((await records()).length,4);
    const other={ticker:'AEX',title:'Imaginary Transit'};
    await pick('#toolbar-add-report',source(sampleArgus('analyst',other)),source(sampleArgus('a6',{...other,exchange:'LSE'})));await load(6);
-   assert.match(await page.locator('#argus-sources .source-page-gap').innerText(),/Analyst · NYSE; A6 Quant · LSE/);
+   assert.match(await page.locator('.argus-notices .source-page-gap').innerText(),/Analyst · NYSE; A6 Quant · LSE/);
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);assert.deepEqual(errors,[]);assert.deepEqual(sent,[]);
    mark('a different exchange opens independently; the chooser fits 320px and no reports or session records leave the tab');
   }finally{await browser.close();}

@@ -1,8 +1,8 @@
-RESEARCH REPORT READER 4.15 — WEBSITE
+RESEARCH REPORT READER 4.16 — WEBSITE
 
 UPDATE YOUR EXISTING SITE
 1. Open Workers & Pages in Cloudflare and select your existing reader project.
-2. Choose Create a new deployment, select Production, and upload the website ZIP (research-reader-4.15.zip or WEBSITE-UPLOAD.zip).
+2. Choose Create a new deployment, select Production, and upload the website ZIP (research-reader-4.16.zip or WEBSITE-UPLOAD.zip).
 3. Select Deploy, then open your usual .pages.dev website link in a fresh tab.
    If GitHub provided a verified-website.zip wrapper, extract it once first.
    The WEBSITE-UPLOAD.zip itself should be uploaded as-is.
@@ -20,9 +20,10 @@ HOW TO READ ON A PHONE
    For the optional file guide, tap “Which PDFs can I open?” on the first screen.
    Combine PDFs is optional. Use Add PDF for another Argus file. If it matches, choose Add to this report
    or Open separately. A different edition stays separate.
-2. Tap View financials & forecasts (or View forecasts & revisions), then
-   tap a metric such as Revenue for all its years, or tap a year or quarter
-   heading for all the figures in that period. Both views fit a phone screen.
+2. Argus: open the Analyst PDF to see the rating, target and annual figures.
+   Scroll for quarters. Tap History and choose a year, or More for analyst notes.
+   Morningstar: tap View financials & forecasts to open the key tables.
+   For either report, tap a metric for all its years, or a year for that period.
 3. Tap a number with a PDF page to see the original. Back or Close takes you
    back to the figures. Swipe the table sideways for earlier and later years.
    Switching reports in the same tab remembers your place and year selection.

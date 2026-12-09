@@ -6,7 +6,7 @@ Treat a standalone Argus document as complete. Keep the optional Combine PDFs ac
 
 Positioned table rows carry per-cell validation. If a collision is confined to one printed column, keep the other clearly anchored values and their precise source bounds; numbers outside the grid require row-level review. Current and previous revision cells carry their own validation in the short view, full tables, phone views and text export.
 
-Current release: 4.15.0, session-only static website. This supersedes v4.3's
+Current release: 4.16.0, session-only static website. This supersedes v4.3's
 Node/SQLite account-and-library architecture at the user's explicit request.
 The user wants a simple public link, free/cheap hosting, phone and desktop use,
 and no programmer setup for readers. Long-term report saving is no longer needed.
@@ -22,6 +22,7 @@ Project source: [vp24/research-report-reader](https://github.com/vp24/research-r
 - session-reading.js: match complementary Argus sources using content identity, printed ticker, issuer and exchange. Never replace editions or guess between matches. Retain a bounded set of verified parsed models in tab memory only. Library ratings, targets and dates must belong to one source.
 - related-argus.js: accessible attach/open-separately choice showing source types and dates; require a choice when multiple editions match.
 - renderer.js: reading UI; remembers section position, open details, fiscal year, table and actuals toggle per report in RAM. A new report starts with every year.
+- argus-results.js and argus-reading.css: the mobile Analyst report comes first. Keep one set of cells for narrow period rows and wide metric rows. The history buttons group tables by original PDF, never by matching year alone. Only offer jumps for present sections.
 - reading-tools.js: local horizontal table navigation and visible column labels. Only use a default forecast scroll when an adjacent actual and forecast are identified by the source; never derive periods from today or the company.
 - priority-sections.js: merge compatible Morningstar continuations without mixing currencies, model dates, accounting bases, fiscal year ends, or conflicting values. Keep each cell’s page.
 - headline-evidence.js and quoted-value.js: match printed labels to values and dates; link only when a page is known.
