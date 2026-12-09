@@ -174,7 +174,8 @@ function renderForecasts(bundle) {
   const grid = make("div", "argus-forecast-grid");
   const more = make('details', 'argus-source-text');
   more.append(make('summary', '', `More source outlook statements (${Math.max(0, report.forecastUpdates.length - 4)})`));
-  report.forecastUpdates.forEach((item, index) => {
+  const updates = [...report.forecastUpdates].sort((a, b) => Number(b.revision) - Number(a.revision));
+  updates.forEach((item, index) => {
     const card = make("article", "argus-forecast-card");
     card.append(make("span", "argus-card-label", item.label), make("p", "argus-forecast-statement", item.value));
     if (item.comparison) card.append(make("p", "", item.comparison));
@@ -383,7 +384,7 @@ function renderCoverage(bundle) {
   const section = make("section", "argus-quality-panel");
   section.id = "argus-capture";
   const copy = make("div");
-  copy.append(make("span", "section-kicker", "PDF source capture"), make("h2", "", `${bundle.completeness.found} of ${bundle.completeness.expected} Argus checks captured`), make("p", "", "Checks apply to the reports you opened. Other Argus reports are optional."));
+  copy.append(make("span", "section-kicker", "PDF source capture"), make("h2", "", `${bundle.completeness.found} of ${bundle.completeness.expected} Argus checks captured`), make("p", "", "These checks cover the data extracted from the open PDFs."));
   const score = make("div", "argus-quality-score");
   score.append(make("strong", "", String((bundle.captureIssues?.length || 0) + bundle.completeness.expected - bundle.completeness.found)), make("span", "", "items to review"));
   section.append(copy, score);
@@ -437,36 +438,44 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
   root.classList.add("argus-report");
 
   const hasForecasts=Object.values(bundle.analyst?.marketData || {}).some(t=>t?.rows?.length) || Boolean(bundle.analyst?.forecastUpdates?.length);
-  const sourceSet = make("section", "argus-source-set");sourceSet.id="argus-sources";
+  // Each PDF is useful on its own. Only show documents the reader can open.
+  const single = bundle.reports.length === 1;
+  const sourceSet = make("section", "argus-source-set" + (single ? " is-single" : ""));
+  sourceSet.id = "argus-sources";
+  sourceSet.setAttribute("aria-label", "Argus source PDFs");
   const sourceSetHeading = make("div", "argus-source-set-heading");
-  sourceSetHeading.append(make("div", "", "Argus reports"));
   sourceSet.append(sourceSetHeading);
-  if(hasForecasts){
-    const jump=make("button","phone-jump","View forecasts & revisions ↓");jump.type="button";jump.dataset.scrollTarget="argus-forecasts";sourceSet.append(jump);
+  const sourceList = single ? sourceSetHeading : make("div", "argus-source-set-grid");
+  if (!single) {
+    sourceSetHeading.append(make("div", "", "Argus reports"));
+    if (bundle.reports.length === 2) sourceList.classList.add("is-pair");
+    sourceSet.append(sourceList);
   }
-  const sourceSetGrid = make("div", "argus-source-set-grid");
-  [
-    { key: "analyst", label: "Analyst", description: "Thesis, estimates, valuation, risks" },
-    { key: "a6", label: "A6 Quant", description: "Six-factor scores, history, peers" },
-    { key: "options", label: "Options", description: "Covered call and diagonal spread" }
-  ].forEach((item) => {
-    const report = bundle[item.key];
-    const card = make("button", `argus-source-set-card ${report ? "is-loaded" : "is-missing"}`);
+  for (const [report, shortName] of [[bundle.analyst, "Analyst"], [bundle.a6, "A6 Quant"], [bundle.options, "Options"]]) {
+    if (!report) continue;
+    const card = make("button", "argus-source-set-card is-loaded");
     card.type = "button";
-    if (!report) { card.dataset.addArgusType = item.key; card.setAttribute("aria-label", `Add ${item.label} report`); }
-    if (report) { card.dataset.sourceType = report.type; card.setAttribute("aria-label", `Open ${report.label} PDF${report.reportDate ? ` · ${report.reportDate}` : ""}`); }
-    const status = make("span", "argus-source-set-status", report ? "Open PDF" : "＋ Add PDF");
-    const copy = make("div");
-    copy.append(make("strong", "", item.label));
-    card.title = item.description;
-    if (report?.reportDate) copy.append(make("em", "", report.reportDate));
-    card.append(status, copy);
-    sourceSetGrid.append(card);
-  });
-  sourceSet.append(sourceSetGrid);
+    card.dataset.sourceType = report.type;
+    card.dataset.sourcePage = "1";
+    card.setAttribute("aria-label", `Open ${report.label} PDF${report.reportDate ? " · " + report.reportDate : ""}`);
+    const copy = make("span");
+    copy.append(make("strong", "", single ? "Argus " + report.label : shortName));
+    if (report.reportDate) copy.append(make("em", "", report.reportDate));
+    const action = make("span", "argus-source-set-status", "Open PDF");
+    if (single) copy.append(action);
+    else card.append(action);
+    card.append(copy);
+    sourceList.append(card);
+  }
+  if (hasForecasts) {
+    const jump = make("button", "phone-jump", "View forecasts & revisions ↓");
+    jump.type = "button";
+    jump.dataset.scrollTarget = "argus-forecasts";
+    sourceSet.append(jump);
+  }
   if(bundle.listingNote)sourceSet.append(make("p","source-page-gap",bundle.listingNote));
   for(const r of bundle.reports||[]){const gap=missingPageNote(r.textCoverage);if(gap){const note=make('p','source-page-gap',r.label+': '+gap);note.append(sourcePill(r,r.textCoverage.missingPages[0]));sourceSet.append(note);}}
-  if (bundle.latestPrice != null) sourceSet.append(make("p", "argus-source-price", `Reported price: ${bundle.latestPrice} · ${bundle.latestPriceSource}${bundle.latestPriceReportDate ? ` · Report dated ${bundle.latestPriceReportDate}` : " · Report date not captured"}`));
+  if (!single && bundle.latestPrice != null) sourceSet.append(make("p", "argus-source-price", `Reported price: ${bundle.latestPrice} · ${bundle.latestPriceSource}${bundle.latestPriceReportDate ? ` · Report dated ${bundle.latestPriceReportDate}` : " · Report date not captured"}`));
   root.append(sourceSet);
 
   const targetSection = make("section", "argus-target-section");targetSection.id="argus-targets";
@@ -512,6 +521,7 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
     snapshot.id = "argus-overview";
     snapshot.append(sectionHeading("", "Key facts", "Figures from the Analyst report.", bundle.analyst));
     const snapshotFields = [
+      ...(bundle.analyst.horizonRatings || []).map(fact => ({ label: fact.metric, value: fact.raw, proof: fact })),
       { label: "Financial strength", key:'financialStrengthRating', value: bundle.analyst.financialStrengthRating, emphasis: true },
       { label: "Sector rating", key:'sectorRating', value: bundle.analyst.sectorRating },
       { label: "Market cap", key:'marketCap', value: bundle.analyst.marketCap },
@@ -538,7 +548,7 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
     const groups = [
       ['Earnings & growth', item => /Revenue|income|margin|EPS|ROE/i.test(item.label)],
       ['Valuation & dividends', item => /P\/E|Price \/|Book value|dividend|Market cap/i.test(item.label)],
-      ['Financial position & risk', () => true]
+      ['Ratings & financial position', () => true]
     ];
     const assigned = new Set();
     for (const [title, matches] of groups) {
@@ -550,7 +560,7 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
         assigned.add(index);
         if (item.value === null || item.value === undefined || item.value === '') return;
         const row = make('div', 'research-fact-row');
-        const field=make('dd');quotedValue(field,item.value,bundle.analyst.type,bundle.analyst.factEvidence?.[item.key],{reportDate:bundle.analyst.reportDate});
+        const field=make('dd');quotedValue(field,item.value,bundle.analyst.type,item.proof || bundle.analyst.factEvidence?.[item.key],{reportDate:bundle.analyst.reportDate});
         row.append(make('dt','',item.label),field);
         list.append(row);
       });

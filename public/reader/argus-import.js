@@ -5,9 +5,9 @@ export function createArgusImporter({ inspect, validate, commit }) {
   dialog.id = 'argus-import-dialog';
   dialog.className = 'argus-import-dialog';
   dialog.setAttribute('aria-labelledby', 'argus-import-title');
-  dialog.innerHTML = `<header><div><h2 id="argus-import-title">Add Argus reports</h2><p>Add PDFs for <strong>one company</strong>, one at a time or together. One report is enough; adding the others is optional.</p></div><button type="button" data-close aria-label="Close Argus import">✕</button></header>
+  dialog.innerHTML = `<header><div><h2 id="argus-import-title">Add Argus reports</h2><p>One PDF is enough. You can also combine Analyst, A6 and Options reports for <strong>the same company</strong>.</p></div><button type="button" data-close aria-label="Close Argus import">✕</button></header>
     <div class="argus-import-drop"><input type="file" id="argus-add-files" class="native-pdf-picker" accept="application/pdf,.pdf" multiple aria-label="Choose Argus PDFs"><span>or drop PDFs here · up to three files</span><small>The app identifies each report automatically. No renaming or sorting needed.</small></div>
-    <p id="argus-import-company" aria-live="polite">Start with the Analyst report for forecasts and analyst reasoning.</p><p id="argus-date-warning" class="import-date-warning" hidden></p><p id="argus-listing-warning" class="import-date-warning" hidden></p>
+    <p id="argus-import-company" aria-live="polite">The Analyst PDF contains forecasts and analyst commentary.</p><p id="argus-date-warning" class="import-date-warning" hidden></p><p id="argus-listing-warning" class="import-date-warning" hidden></p>
     <div id="argus-import-slots"></div><p id="argus-import-error" role="alert" hidden></p>
     <footer><span id="argus-import-status" role="status">No files added</span><button type="button" data-close>Cancel</button><button type="button" id="argus-open-report" disabled>Open report</button></footer>`;
   document.body.append(dialog);
@@ -28,15 +28,16 @@ export function createArgusImporter({ inspect, validate, commit }) {
     slots.replaceChildren();
     for (const [type, label, description] of types) {
       const source = documents.find(d => d.type === type);
-      const row = document.createElement('div');row.className = `argus-import-slot ${source ? 'added' : ''}`;
+      if (!source) continue;
+      const row = document.createElement('div');row.className = 'argus-import-slot added';
       const copy = document.createElement('div');
       const heading = document.createElement('strong');heading.textContent = label;
       const detail = document.createElement('small');detail.textContent = description;
-      const file = document.createElement('span');file.textContent = source ? source.name : 'Not added · optional';
+      const file = document.createElement('span');file.textContent = source.name;
       copy.append(heading,detail,file);row.append(copy);
-      if (source && savedTypes.has(type)) {
+      if (savedTypes.has(type)) {
         const saved=document.createElement("span");saved.textContent="Already added";row.append(saved);
-      } else if (source) {
+      } else {
         const remove = document.createElement('button');remove.type='button';remove.textContent='Remove';remove.disabled=busy;
         remove.setAttribute('aria-label',`Remove ${label}`);
         remove.onclick = () => { documents=documents.filter(d=>d!==source);error.hidden=true;render(); };
@@ -45,10 +46,12 @@ export function createArgusImporter({ inspect, validate, commit }) {
       slots.append(row);
     }
     const bundle = documents.length ? validate(documents) : null;
-    company.textContent = bundle ? [bundle.title,bundle.ticker && `(${bundle.ticker})`].filter(Boolean).join(' ') : 'Start with the Analyst report for forecasts and analyst reasoning.';
+    company.textContent = bundle ? [bundle.title,bundle.ticker && `(${bundle.ticker})`].filter(Boolean).join(' ') : 'The Analyst PDF contains forecasts and analyst commentary.';
     const dates=(bundle?.reports || []).filter(r=>r.reportDate);const warning=dialog.querySelector('#argus-date-warning');warning.hidden=new Set(dates.map(r=>r.reportDate)).size<2;warning.textContent='These sources have different report dates: '+dates.map(r=>`${r.label}: ${r.reportDate}`).join(' · ')+'. Each source keeps its own date and forecasts.';
     const listing=dialog.querySelector('#argus-listing-warning');listing.textContent=bundle?.listingNote||'';listing.hidden=!listing.textContent;
-    status.textContent = message || (documents.length ? `${documents.length} of 3 report types added · ready to open` : 'No files added');
+    const ready = documents.length === 1 ? '1 PDF ready to open' : `${documents.length} PDFs ready to open`;
+    status.textContent = message || (updateId && documents.length === savedTypes.size
+      ? 'Choose a different report type to add' : documents.length ? ready : 'No files added');
     addButton.setAttribute('aria-label',documents.length?'Add more Argus PDFs':'Choose Argus PDFs');
     addButton.disabled = busy || documents.length === 3;
     openButton.textContent = updateId ? 'Open updated report' : 'Open report';
@@ -115,7 +118,7 @@ export function createArgusImporter({ inspect, validate, commit }) {
     show: async (initial=[], recordId=null) => {
       if(busy)return;
       const token=++generation;documents=[];savedTypes=new Set();updateId=recordId;error.hidden=true;
-      dialog.querySelector('#argus-import-title').textContent=recordId ? 'Add remaining Argus reports' : 'Add Argus reports';
+      dialog.querySelector('#argus-import-title').textContent=recordId ? 'Add another Argus PDF' : 'Add Argus reports';
       render();if(!dialog.open)dialog.showModal();
       if(initial.length)await add(initial);
       if(recordId&&token===generation){savedTypes=new Set(documents.map(d=>d.type));render();}

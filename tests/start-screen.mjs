@@ -28,7 +28,7 @@ try {
         assert.equal(await p.getByRole('heading',{level:1}).count(),1);
       }
       await p.setViewportSize({width:390,height:844});
-      await p.locator('#start-guide summary').tap();assert.match(await p.locator('#start-guide').innerText(),/Add the others now or later/);
+      await p.locator('#start-guide summary').tap();assert.match(await p.locator('#start-guide').innerText(),/one Argus PDF.*opens on its own.*combine Analyst, A6 and Options/i);
       await p.locator('#start-files').setInputFiles({name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('notes')});
       const err=p.locator('#start-error-slot [role=alert]');await err.waitFor();assert.match(await err.innerText(),/Choose a PDF/);
       await p.locator('#dismiss-error').tap();assert.equal(await p.evaluate(()=>document.activeElement.id),'start-files');
@@ -38,6 +38,9 @@ try {
       await p.locator('#empty-open-argus').tap();await p.getByRole('button',{name:'Close Argus import'}).tap();
       assert.ok(await p.locator('#start-guide').evaluate(e=>e.open));assert.equal(await p.evaluate(()=>document.activeElement.id),'empty-open-argus');
       await p.locator('#empty-open-argus').tap();const event=p.waitForEvent('filechooser');await p.locator('#argus-add-files').tap();await (await event).setFiles(pdf(sampleArgus('analyst')));
+      await p.locator('#argus-open-report:enabled').waitFor();
+      assert.equal(await p.locator('#argus-import-slots .argus-import-slot').count(),1);
+      assert.equal(await p.locator('#argus-import-status').innerText(),'1 PDF ready to open');
       await p.locator('#argus-open-report').tap();await p.locator('#argus-import-dialog').waitFor({state:'hidden'});
       await p.waitForFunction(()=>document.activeElement.id==='workspace-title');
       await p.getByRole('button',{name:'Show reports'}).tap();await p.getByRole('button',{name:'Clear session'}).tap();

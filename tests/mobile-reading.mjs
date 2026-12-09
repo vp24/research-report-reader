@@ -86,7 +86,17 @@ try{
    await page.locator('#metric-reader').waitFor({state:'hidden'});await page.waitForFunction(()=>!history.state?.readerPanel);assert.equal(await page.locator('#metric-choice option').count(),0);
    mark('current and prior revisions retain separate dates, source pages, and the original missing marker; Close releases the detail view');
    await pick('#toolbar-add-report',sampleArgus('analyst'));await loaded();await open('#add-argus-sources');
+   const sources=page.locator('#argus-sources');
+   assert.equal(await sources.locator('.argus-source-set-card').count(),1);
+   assert.doesNotMatch(await sources.innerText(),/missing|of 3|A6|Options/i);
+   await sized('#add-argus-sources');await sized('#argus-sources [data-source-type]');
+   await tap('#argus-sources [data-source-type="argus-analyst"]');
+   await page.waitForFunction(()=>document.querySelector('#source-viewer').dataset.renderedPage==='1');
+   await tap('#source-close');await page.waitForFunction(()=>!history.state?.readerPanel);
    const current=await page.evaluate(async()=>(await window.desktopApi.listReports()).find(r=>r.provider==='Argus').id);await tap('#add-argus-sources');
+   await page.waitForFunction(()=>document.querySelector('#argus-import-slots')?.textContent.includes('Already added'));
+   assert.equal(await page.locator('#argus-import-slots .argus-import-slot').count(),1);
+   assert.doesNotMatch(await page.locator('#argus-import-status').innerText(),/of 3/);
    await pick('#argus-add-files',sampleArgus('analyst'),sampleArgus('a6'),sampleArgus('options'));await page.waitForFunction(()=>document.querySelectorAll('#argus-import-slots .added').length===3);await tap('#argus-open-report');await loaded();
    const entry=await page.evaluate(async id=>(await window.desktopApi.listReports()).find(r=>r.id===id),current);assert.equal(entry.documents.length,3);assert.equal(await count(),3);
    const targets=await page.locator('.argus-target-card').allInnerTexts();assert.match(targets[0],/1,200/);assert.match(targets[1],/1,320/);
@@ -95,7 +105,7 @@ try{
    assert.equal(await forecastsFirst(),false,'no estimates: show the available research facts first');
    await tap('#find-report');await page.locator('#report-find-input').fill('1,200.00');await page.waitForFunction(()=>document.querySelector('.argus-target-card .quoted-value .report-find-match'));
    await tap('#report-find-close');assert.equal(await page.locator('.argus-target-card .quoted-value').first().getAttribute('data-source-type'),'argus-analyst');
-   mark('one Argus file opens immediately; two more complete the same entry with separately attributed targets');
+   mark('one Argus file opens immediately; two more can join the same entry with separately attributed targets');
    await pick('#toolbar-add-report',sampleArgus('analyst'),sampleMorningstar());await open('#operation-error');assert.equal(await count(),3);await tap('#dismiss-error');
    await pick('#toolbar-add-report',chartExample({marked:false,collision:true}));await loaded();await page.waitForFunction(()=>document.querySelector('#argus-forecasts .metric-reader-trigger')!=null);
    assert.equal(await forecastsFirst(),true);assert.equal(await page.locator('#argus-forecasts .argus-table-wrap').last().evaluate(el=>el.scrollLeft),0);

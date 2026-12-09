@@ -1,3 +1,9 @@
+# 4.15.0 — December 9, 2026
+
+- A single Argus PDF opens as a standalone report. Show only the sources actually selected, with direct access to the dated PDF. Combine PDFs is optional and keeps the reports separate.
+- Keep company guidance distinct from an analyst revision that cites the guidance as context. Surface explicit comparisons first and keep the original excerpts, pages and other statements.
+- Separate analyst notes when a bullet occupies its own line. Read time-specific recommendations from a clearly marked cell in the original PDF; never use the first printed alternative as the selected rating.
+
 # 4.14.0 — December 6, 2026
 
 - Choosing or dropping a file before startup finishes now opens the last selection exactly once. Leaving first discards it. The Morningstar shortcuts use native file choosers, and cancelling leaves the report usable. Returning from Files can recover a second report even without a change event.
