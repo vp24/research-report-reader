@@ -1,0 +1,133 @@
+/* The Analyst PDF is a complete reading surface. Sources and add-ons follow the report. */
+.argus-report-view.argus-report { padding-top:0; }
+.argus-issuer { display:none; }
+.argus-report { --reader-blue:#1e4c69; --reader-sub:#526679; --reader-line:#dce5eb; }
+.argus-report > [id], #argus-quarters { scroll-margin-block-start:145px; }
+.argus-report .argus-target-section { padding:10px 22px 14px; }
+.argus-target-section > .argus-target-card { padding:0;border:none;border-radius:0;background:none; }
+.argus-report .argus-target-card-top,.argus-chart-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:nowrap;
+}
+.argus-report .argus-target-type { font-size:16px;font-weight:650;color:#1b394d;line-height:1.4; }
+.argus-asof { display:inline-block;margin-inline-start:12px;font-size:14px;font-weight:400;color:var(--reader-sub); }
+.argus-report .argus-pdf-link {
+  border:0;background:transparent;color:var(--reader-blue);letter-spacing:0;padding:0 3px;
+  font:600 14px/1.3 system-ui;text-transform:none;min-height:44px;white-space:nowrap;cursor:pointer;
+}
+.argus-pdf-link::after { content:"↗︎";margin-left:4px;font-size:15px; }
+.argus-pdf-link:hover,.argus-pdf-link:focus-visible { text-decoration:underline; }
+.argus-report .argus-target-main,.argus-valuation-line {
+  margin-top:4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  font-variant-numeric:tabular-nums;
+}
+.argus-report .argus-target-main>div { padding:0;border:none; }
+.argus-report .argus-target-main small,.argus-valuation-line small { display:block;color:var(--reader-sub);font-size:14px;line-height:1.35; }
+.argus-report .argus-target-main strong,.argus-valuation-line strong { display:block;margin:0;line-height:1.3;overflow-wrap:anywhere; }
+.argus-report .argus-target-main .argus-rating { margin-top:7px;font-weight:700;letter-spacing:.01em; }
+.argus-target-card .quoted-value { min-height:44px; }
+.argus-valuation-line { border-top:1px solid var(--reader-line);padding-top:10px; }
+.argus-valuation-line strong { font-size:18px;font-weight:600; }
+.argus-report .argus-target-sub { margin:3px 0 0;color:var(--reader-sub);font-size:13px; }
+.argus-notices { padding:10px 16px;border:1px solid #e3d8c5;background:#fffaf2; }
+.argus-report .argus-nav { flex-wrap:nowrap;align-items:center;background:white;gap:4px;overflow:visible; }
+.argus-nav a.chapter { display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:600 14px/1.3 system-ui;padding:7px 12px; }
+.argus-nav .picker-only,.phone-axis { display:none; }
+.argus-nav .argus-section-picker { margin-left:auto;min-width:0;width:94px;height:44px;background:#fff;color:var(--reader-blue);border:1px solid #cbd8e0;border-radius:7px;padding:6px;font:600 16px/1.2 system-ui;cursor:pointer; }
+.argus-nav:has(.picker-only[aria-current]) select { background:#eff5f8; }
+.argus-section-picker:focus-visible,.argus-history-years button:focus-visible { outline:2px solid #33769c;outline-offset:2px; }
+#argus-forecasts { background:white;border-color:var(--reader-line);padding-block:10px 16px; }
+#argus-forecasts .argus-forecast-trend { margin:0;border:0;padding:0; }
+.argus-chart-heading h2 { color:#142e42;font-size:19px;line-height:1.4;font-weight:680;letter-spacing:-.02em; }
+.argus-chart-heading h2 small { display:inline-block;margin-left:12px;color:var(--reader-sub);font-size:13px;font-weight:450;letter-spacing:0; }
+.argus-chart-heading { padding:3px 0; }
+summary.argus-chart-heading { cursor:pointer;list-style:none; }
+summary.argus-chart-heading::-webkit-details-marker { display:none; }
+summary.argus-chart-heading h2::before { display:inline-block;content:"";width:8px;height:8px;transform:rotate(-45deg);border:solid var(--reader-blue);border-width:0 2px 2px 0;margin:0 10px 3px 2px; }
+details[open]>summary.argus-chart-heading h2::before { transform:rotate(45deg); }
+#argus-forecasts .argus-table-wrap { margin:0;border:1px solid var(--reader-line);border-radius:9px; }
+#argus-forecasts .year-focus-control { margin:10px 0;padding:0;border:0;background:none; }
+#argus-forecasts .argus-chart-note { margin:12px 0 0;color:var(--reader-sub); }
+#argus-forecasts .period-kind { display:inline-block;text-decoration:none; }
+.argus-history .argus-section-heading { margin:0 0 4px; }
+.argus-history .section-description { color:var(--reader-sub); }
+.argus-history-years { display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px; }
+.argus-history-years button { min-height:44px;min-width:54px;padding:7px 15px;border:1px solid #c8d7e1;border-radius:8px;background:#f5f9fc;color:var(--reader-blue);font:600 15px/1.3 system-ui;cursor:pointer; }
+.argus-history-years button:hover { background:#e8f0f6; }
+.argus-history .argus-table-details summary strong { font-size:14px; }
+.argus-report .argus-forecast-card { min-height:0; }
+#argus-revisions .argus-forecast-grid { align-items:start; }
+#argus-a6 .argus-target-card { margin-bottom:14px; }
+@media screen and (max-width:1140px){
+  .argus-nav a.chapter:not(.quick-chapter) { display:none; }
+  .argus-nav:has(a:not(.quick-chapter)[aria-current]) .argus-section-picker { background:#eff5f8; }
+}
+@media screen and (max-width:760px){
+  .argus-report-view.argus-report { gap:9px; }
+  .argus-target-section .argus-issuer { display:block;margin:7px 0 0;font:700 17px/1.35 system-ui;letter-spacing:-.02em;overflow-wrap:anywhere; }
+  /* The complete issuer is on the page. Leave a readable ticker in the compact toolbar. */
+  .workspace:has(#argus-report-view:not([hidden]) .argus-issuer) #phone-report-ticker:not([hidden]) { font-size:1rem; }
+  .workspace:has(#argus-report-view:not([hidden]) .argus-issuer) #phone-report-ticker:not([hidden]) + h1 {
+    position:absolute;clip-path:inset(50%);overflow:hidden;height:1px;width:1px;white-space:nowrap;
+  }
+  .argus-report > [id],#argus-quarters { scroll-margin-block-start:126px; }
+  .argus-report .argus-target-section { padding:5px 16px 12px; }
+  .argus-report .argus-target-card-top { gap:6px; }
+  .argus-report .argus-target-type { font-size:15px; }
+  .argus-asof { margin-left:8px;font-size:13px; }
+  .argus-report .argus-target-main small,.argus-valuation-line small { font-size:clamp(12px,3.38vw,14px); }
+  .argus-report .argus-target-main strong { font-size:clamp(19px,5.45vw,23px); }
+  .argus-valuation-line strong { font-size:17px; }
+  .argus-report .argus-target-sub { margin-top:0;line-height:1.35; }
+  .argus-report .argus-nav { top:68px;gap:3px;padding:4px 8px; }
+  .argus-report .argus-nav a.chapter { flex:1 1 auto;min-width:0;min-height:44px;padding:5px 4px;font-size:clamp(12px,3.45vw,14px)!important; }
+  .argus-report .argus-section-picker { width:74px;min-width:0;padding:4px 5px;font-size:16px!important; }
+  #argus-forecasts { padding:4px 14px 12px; }
+  .argus-chart-heading h2 { font-size:18px; }
+  .argus-chart-heading h2 small { font-size:12px;margin-left:8px; }
+  #argus-forecasts .year-focus-control { grid-template-columns:1fr 1fr;gap:6px 10px; }
+  #argus-forecasts .year-focus-control label { font-size:0;gap:0; }
+  #argus-forecasts .year-focus-control select { font-size:16px; }
+  #argus-forecasts .year-focus-note { font-size:13px; }
+  .argus-history-years button { padding-inline:5px;flex:1 1 48px; }
+  .argus-report .argus-section-heading h2 { font-size:19px; }
+  .argus-report .argus-section-heading { align-items:center; }
+  /* One printed period per row, even after filtering. Both axes are links to
+     the same metric/period readers used by the desktop layout. */
+  .argus-by-period .wide-axis { display:none; }
+  .argus-by-period .phone-axis { display:inline; }
+  #argus-forecasts .argus-by-period {
+    display:grid;width:100%;min-width:0;grid-template-columns:minmax(0,1.18fr) repeat(var(--measures),minmax(0,1fr));
+    grid-auto-flow:row dense;grid-auto-rows:minmax(46px,auto);border:0;
+  }
+  .argus-by-period thead,.argus-by-period tbody,.argus-by-period tr { display:contents; }
+  .argus-by-period thead tr { --axis:1; }
+  .argus-by-period tbody tr:first-child { --axis:2; }
+  .argus-by-period tbody tr:nth-child(2) { --axis:3; }
+  #argus-forecasts .argus-by-period :is(th,td) {
+    display:flex;grid-column:var(--axis);position:static;justify-content:flex-end;align-items:center;
+    min-width:0;width:auto;max-width:none;border:0;border-bottom:1px solid #e3eaf0;
+    background:#fff;box-shadow:none;padding:2px 9px;font-size:15px;font-weight:550;text-align:right;
+    line-height:1.35;text-transform:none;letter-spacing:0;color:#142e42;white-space:normal;overflow-wrap:anywhere;
+  }
+  #argus-forecasts .argus-by-period thead th { justify-content:flex-start;text-align:left;font-size:14px; }
+  #argus-forecasts .argus-by-period .forecast-col { background:#f0f6fa; }
+  #argus-forecasts .argus-by-period tr>:first-child { background:#f6f8fa;color:#36546a;font-size:13px;font-weight:650; }
+  #argus-forecasts .argus-by-period :is(.period-name-link,.metric-name-link) { display:block;text-align:inherit;width:100%;font:inherit;color:inherit;white-space:normal;overflow-wrap:anywhere;text-decoration:none; }
+  #argus-forecasts .argus-by-period .metric-name-link::after { display:none; }
+  #argus-forecasts .argus-by-period .period-kind { color:#53697a;font-size:12px;font-weight:450;white-space:pre-wrap; }
+  #argus-forecasts .argus-by-period .forecast-col .period-kind { color:#175778;font-weight:650; }
+  #argus-forecasts .argus-by-period td { flex-flow:column;align-items:flex-end;justify-content:center; }
+  #argus-forecasts .argus-by-period td .row-period { white-space:normal;font-size:12px; }
+  #argus-quarters .argus-table-wrap:has(.argus-by-period) { overflow:clip; }
+  #argus-quarters .argus-by-period tr>:first-child { position:sticky;top:122px;z-index:2; }
+  #argus-forecasts .argus-by-period :is(td,th):last-child { border-bottom:0; }
+  #argus-forecasts .argus-by-period :focus-visible { outline:2px solid #32709b;outline-offset:-2px; }
+}
+@media screen and (max-width:370px){
+  .argus-asof { display:block;margin:0; }
+  .argus-report .argus-target-section { padding-inline:12px; }
+  #argus-forecasts { padding-inline:10px; }
+  #argus-forecasts .argus-by-period :is(th,td) { padding-inline:6px; }
+  .argus-chart-heading h2 small { display:block;margin:0; }
+  .argus-report .argus-nav { gap:1px;padding-inline:4px; }
+}

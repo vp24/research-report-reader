@@ -1,7 +1,7 @@
 import {quotedValue} from './quoted-value.js';
 import {missingPageNote} from './pdf-document.js';
 import {addYearFocus,tagYear} from './year-focus.js';
-import {linkPeriodHeadings} from './period-reader.js';
+import {linkPeriodHeadings,sourcePeriods} from './period-reader.js';
 import { buildArgusPlainTextSummary } from "./argus-parser.js";
 
 import {tablePeriods,rowPeriod,periodLabel} from './report-periods.js';
@@ -29,12 +29,6 @@ function sourcePill(report, page = null) {
   pill.title = `View original PDF${page ? ` at page ${page}` : ""}${detail ? ` · ${detail}` : ""}`;
   pill.setAttribute("aria-label", `${pill.textContent}: ${pill.title}`);
   return pill;
-}
-
-function formatUpside(value) {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(1)}%`;
 }
 
 function addKeyValueGrid(parent, items, className = "argus-kv-grid") {
@@ -66,22 +60,31 @@ function appendHighlights(parent, items = []) {
   parent.append(list);
 }
 
-function renderTable(table, report) {
+function renderTable(table, report, chart = false) {
   const wrap = make("div", "argus-table-wrap");
   wrap.tabIndex = 0;
   wrap.setAttribute("role", "region");
-  wrap.setAttribute("aria-label", `${table.title || "Financial table"}: scroll horizontally for all periods`);
+  wrap.setAttribute("aria-label", `${table.title || "Financial table"}: financial periods and values`);
   const tableNode = make("table", "argus-data-table");
   tableNode.dataset.seriesGroup=table.title || "Financial table";
   if(report){tableNode.dataset.seriesSource=report.label||"Argus";if(report.reportDate)tableNode.dataset.seriesReportDate=report.reportDate;}
   const thead = make("thead");
   const headRow = make("tr");
-  headRow.append(make("th", "", "Metric"));
+  const narrow = chart && table.rows.length <= 2;
+  const axis = make("th", "", "Metric");
+  if (narrow) {
+    // Use the original cells for a vertical layout on small screens.
+    tableNode.classList.add("argus-by-period");
+    tableNode.style.setProperty("--measures", String(table.rows.length));
+    axis.replaceChildren(make("span","wide-axis","Metric"),make("span","phone-axis","Period"));
+  }
+  headRow.append(axis);
   const periods=tablePeriods(table);
   table.columns.forEach((column, index) => {
     const {period,mixed}=periods[index];
     const suffix=mixed?' · By row':period==='forecast'?' · Est.':period==='actual'?' · Actual':period==='not specified'?' · Type unclear':'';
     const head=tagYear(make('th',period==='forecast'?'forecast-col':'',column+suffix),table.columnMeta?.[index]?.year);
+    if (narrow && suffix) head.replaceChildren(make('span','period-text',column),make('span','period-kind',suffix));
     head.scope="col";head.dataset.printedPeriod=column;
     head.dataset.periodType=mixed?'mixed':(period || '');
     if(!mixed&&period==='not specified')head.title='The PDF does not establish whether this period is actual or estimated.';
@@ -108,6 +111,17 @@ function renderTable(table, report) {
     tbody.append(tr);
   });
   tableNode.append(thead, tbody);
+  if (narrow) {
+    // Keep the table accessible on engines that drop semantics for CSS grids.
+    tableNode.setAttribute("role","table");
+    for (const group of [thead,tbody]) {
+      group.setAttribute("role","rowgroup");
+      for (const r of group.rows) {
+        r.setAttribute("role","row");
+        for (const cell of r.cells) if (cell.tagName === "TH") cell.setAttribute("role", group === thead ? "columnheader" : "rowheader");
+      }
+    }
+  }
   wrap.append(tableNode);
   return wrap;
 }
@@ -117,63 +131,88 @@ function sourceTableDetails(table, report) {
   details.open = /growth$/.test(table.id);
   const summary = make("summary");
   const left = make("div");
-  left.append(make("strong", "", table.title), make("span", "", `${table.rows.length} extracted rows`));
+  left.append(make("strong", "", table.title), make("span", "", `${table.rows.length} rows`));
   summary.append(left, sourcePill(report, table.sourcePage));
   const wrap=renderTable(table,report);
   details.append(summary,wrap);linkPeriodHeadings(details,[wrap.querySelector('table')]);
   return details;
 }
 
-function reportCard(title, report, target, price, upside, extra = []) {
+function pdfLink(report, page, label) {
+  const button = sourcePill(report,page);
+  button.textContent = label;
+  button.classList.add("argus-pdf-link");
+  button.setAttribute("aria-label", label + " · " + report.label + (page ? " · page " + page : ""));
+  return button;
+}
+
+function reportCard(title, report, extra = []) {
   const card = make("article", "argus-target-card");
   const top = make("div", "argus-target-card-top");
-  top.append(make("span", "argus-target-type", title), sourcePill(report,report?.factEvidence?.targetPrice?.sourcePage));
+  const name = make("div", "argus-target-type", title);
+  if (report.reportDate) name.append(make("span","argus-asof"," " + report.reportDate));
+  top.append(name, pdfLink(report, report.sourcePage, "Open PDF"));
   card.append(top);
   const main = make("div", "argus-target-main");
   const rating = make("div");
-  rating.append(make("small", "", "Rating"), make("strong", `argus-rating argus-rating-${String(report?.rating || "").toLowerCase()}`, valueOrDash(report?.rating)));
-  const targetBlock = make("div");
-  const targetValue=make("strong");quotedValue(targetValue,valueOrDash(target),report.type,report.factEvidence?.targetPrice,{reportDate:report.reportDate});
-  targetBlock.append(make("small","","Target"),targetValue);
-  const priceBlock=make("div"),priceValue=make("strong");
-  quotedValue(priceValue,valueOrDash(price),report.type,report.factEvidence?.currentPrice,{reportDate:report.reportDate});
-  priceBlock.append(make("small","","Source price"),priceValue);
-  main.append(rating, targetBlock, priceBlock);
-  card.append(main);
+  rating.append(make("small", "", "Rating"), make("strong", "argus-rating argus-rating-" + String(report.rating || "").toLowerCase(), valueOrDash(report.rating)));
+  main.append(rating);
+  const field = (label, key) => {
+    const item = make("div"), value = make("strong");
+    quotedValue(value,valueOrDash(report[key]),report.type,report.factEvidence?.[key],{reportDate:report.reportDate});
+    item.append(make("small","",label),value);
+    return item;
+  };
+  main.append(field(report.type === "argus-options" ? "Quoted target" : "Price target","targetPrice"),field("Report price","currentPrice"));
+  if (report.rating || report.targetPrice != null || report.currentPrice != null) card.append(main);
+  if (report.type === "argus-analyst") {
+    const ratios = make("div","argus-valuation-line");
+    for (const [label, key] of [["Current FY P/E","currentFyPe"],["Price / sales","priceSales"],["Price / book","priceBook"]]) {
+      if (report[key] != null && report[key] !== "") ratios.append(field(label,key));
+    }
+    if (ratios.childElementCount) card.append(ratios);
+  }
   const sub = make("div", "argus-target-sub");
-  if(Number.isFinite(upside))sub.append(make("span","",`Target vs. source price: ${formatUpside(upside)} (calculated)`));
-  if (report?.reportDate) sub.append(make("span", "", `Report ${report.reportDate}`));
-  extra.filter(Boolean).forEach((item) => sub.append(make("span", "", item)));
-  card.append(sub);
+  extra.filter(Boolean).forEach(item => sub.append(make("span","",item)));
+  if (sub.childElementCount) card.append(sub);
   return card;
 }
 
-function renderForecasts(bundle) {
-  const report = bundle.analyst;
+function renderForecasts(report) {
+  if (!report) return null;
   const section = make("section", "argus-section argus-priority-section");
   section.id = "argus-forecasts";
-  section.append(sectionHeading("", "Financial forecasts & revisions", "", report));
-  if (!report) return null;
-  for (const [kind, table] of Object.entries(report.marketData || {})) {
-    if (!table?.rows?.length) continue;
-    const block = make(kind === 'quarterly' ? 'details' : 'div', 'argus-forecast-trend');
-    if (kind === 'quarterly') { block.open = true; block.append(make('summary', '', table.title)); }
-    else block.append(make('h3', '', table.title));
-    block.append(sourcePill(report, table.sourcePage), renderTable(table, report));
-    if (table.note) block.append(make('p', 'section-description', table.note));
+  const charts = Object.entries(report.marketData || {}).filter(([,t]) => t?.rows?.length);
+  if (!charts.length) return null;
+  for (const [kind, table] of charts) {
+    const quarter = kind === "quarterly";
+    const block = make(quarter ? "details" : "div", "argus-forecast-trend");
+    const header = make(quarter ? "summary" : "div", "argus-chart-heading");
+    if (quarter) { block.open = true; block.id = "argus-quarters"; }
+    const title = make("h2", "", quarter ? "Quarterly figures" : "Annual figures");
+    if (table.fiscalYearEnd) title.append(make("small","", "FY ends " + table.fiscalYearEnd));
+    header.append(title, pdfLink(report,table.sourcePage,table.sourcePage ? "PDF p. " + table.sourcePage : "Open PDF"));
+    block.append(header, renderTable(table,report,true));
     section.append(block);
   }
-  if(section.querySelector('.argus-forecast-trend'))addYearFocus(section,section.querySelector('.argus-forecast-trend'));
-  if (!report?.forecastUpdates?.length) {
-    section.append(make("p", "argus-empty-note", "No explicit forecast-revision statements were reliably extracted from the Analyst report."));
-    return section;
-  }
-  const revisionTitle = make("div", "argus-subsection-title");
-  revisionTitle.append(make("h3", "", "Guidance & revisions"), make("p", "", "As reported, with the original comparison and source page."));
-  section.append(revisionTitle);
+  const quarters = section.querySelector("details");
+  addYearFocus(section,quarters || section.firstElementChild);
+  const control = section.querySelector('.year-focus-control');
+  if (control && !quarters) section.append(control);
+  if (control) control.querySelector('.metric-reader-trigger').textContent = "By metric";
+  const notes = new Set(charts.map(([,table]) => table.note).filter(Boolean));
+  for (const note of notes) section.append(make("p","section-description argus-chart-note",note));
+  return section;
+}
+
+function renderRevisions(report) {
+  if (!report?.forecastUpdates?.length) return null;
+  const section = make("section","argus-section");
+  section.id = "argus-revisions";
+  section.append(sectionHeading("", "Guidance & revisions", ""));
   const grid = make("div", "argus-forecast-grid");
   const more = make('details', 'argus-source-text');
-  more.append(make('summary', '', `More source outlook statements (${Math.max(0, report.forecastUpdates.length - 4)})`));
+  more.append(make('summary', '', `More outlook statements (${Math.max(0, report.forecastUpdates.length - 4)})`));
   const updates = [...report.forecastUpdates].sort((a, b) => Number(b.revision) - Number(a.revision));
   updates.forEach((item, index) => {
     const card = make("article", "argus-forecast-card");
@@ -189,10 +228,10 @@ function renderForecasts(bundle) {
 
 function renderAnalyst(bundle) {
   const report = bundle.analyst;
-  if (!report) return null;
+  if (!report || (!report.notes?.length && !report.sections?.some(item => item.found))) return null;
   const section = make("section", "argus-section");
   section.id = "argus-analyst";
-  section.append(sectionHeading("Fundamental research", "Analyst report", "Argus' written investment case, earnings view, balance-sheet discussion, risks, company description, and valuation rationale.", report));
+  section.append(sectionHeading("", "Analyst commentary", "", report));
 
   if (report.notes?.length) {
     const notes = make("article", "argus-notes-card");
@@ -224,12 +263,17 @@ function renderAnalyst(bundle) {
   return section;
 }
 
+function a6Card(report) {
+  return reportCard("Argus A6 Quantitative",report,[report.ratingSince && "Rating since " + report.ratingSince]);
+}
+
 function renderA6(bundle) {
   const report = bundle.a6;
   if (!report) return null;
   const section = make("section", "argus-section");
   section.id = "argus-a6";
-  section.append(sectionHeading("Quantitative view", "A6 six-factor analysis", "The A6 model is shown as a separate quantitative source. Its target and factor scores are not merged with the Analyst target.", report));
+  section.append(sectionHeading("", "A6 quantitative analysis", ""));
+  if (bundle.analyst) section.append(a6Card(report));
 
   const scores = make("div", "argus-score-grid");
   report.scores.forEach((item) => {
@@ -249,8 +293,6 @@ function renderA6(bundle) {
   });
   section.append(scores);
   addKeyValueGrid(section, [
-    { label: "Current price", value: report.currentPrice },
-    { label: "A6 target", value: report.targetPrice, emphasis: true },
     { label: "Target upside", value: report.targetUpside },
     { label: "Market cap", value: report.marketCap },
     { label: "Dividend", value: report.dividend },
@@ -341,7 +383,10 @@ function renderOptions(bundle) {
   if (!report) return null;
   const section = make("section", "argus-section argus-options-section");
   section.id = "argus-options";
-  section.append(sectionHeading("Options", "Strategy report", "Options are intentionally isolated from the fundamental and A6 research so trade-specific return assumptions do not look like company forecasts.", report));
+  section.append(sectionHeading("Options", "Strategy report", "Returns below refer to the option strategies.", report));
+  if ((bundle.analyst || bundle.a6) && (report.targetPrice != null || report.currentPrice != null || report.rating)) {
+    section.append(reportCard("Argus Options",report));
+  }
   if (report.summaryHighlights.length) {
     const summary = make("article", "argus-options-summary");
     summary.append(make("h3", "", "Strategy summary"));
@@ -365,17 +410,39 @@ function renderOptions(bundle) {
   return section;
 }
 
-function renderSourceTables(bundle) {
-  const tables = [
-    ...(bundle.analyst?.tables || []).filter(table => !Object.values(bundle.analyst?.marketData || {}).some(shown => shown?.id === table.id)).map((table) => ({ table, report: bundle.analyst })),
-    ...(bundle.a6?.tables || []).map((table) => ({ table, report: bundle.a6 }))
-  ];
+function renderSourceTables(report, id) {
+  if (!report) return null;
+  const shown = new Set(Object.values(report.marketData || {}).map(t => t?.id));
+  const tables = report.tables.filter(table => !shown.has(table.id));
   if (!tables.length) return null;
-  const section = make("section", "argus-section");
-  section.id = "argus-source-data";
-  section.append(sectionHeading("Complete extracted data", "Source tables", "Tap a year to read that table’s figures. Each table belongs to the PDF named beside it."));
+  const section = make("section", "argus-section argus-history");
+  section.id = id;
+  section.append(sectionHeading("",report.type === "argus-a6" ? "A6 financial history" : "Financial history","",report));
   const list = make("div", "argus-source-table-list");
-  tables.forEach(({ table, report }) => list.append(sourceTableDetails(table, report)));
+  tables.forEach(table => list.append(sourceTableDetails(table,report)));
+
+  // The per-year overview spans only tables from this particular original.
+  // A heading inside a table still opens just that table's own period sheet.
+  const originals = [...list.querySelectorAll('table[data-series-group]')];
+  const annual = [...sourcePeriods(originals).periods.values()].filter(p => p.annual)
+    .sort((a,b) => a.year.localeCompare(b.year,undefined,{numeric:true}));
+  if (annual.length) {
+    const chooser = make("div","argus-history-years");
+    chooser.setAttribute("role","group");
+    chooser.setAttribute("aria-label","Read a full year from the " + report.label);
+    for (const period of annual) {
+      const button = make("button","",period.year);
+      button.type = "button";
+      button.setAttribute("aria-haspopup","dialog");
+      button.setAttribute("aria-label",period.label + " · All financial tables · " + report.label);
+      const head = period.sections.values().next().value[0].head;
+      button.onclick = () => section.dispatchEvent(new section.ownerDocument.defaultView.CustomEvent("reader:read-period",{
+        bubbles:true, detail:{tables:originals, head, trigger:button}
+      }));
+      chooser.append(button);
+    }
+    section.append(make("p","section-description","Choose a year to see its figures across all tables."),chooser);
+  }
   section.append(list);
   return section;
 }
@@ -433,11 +500,64 @@ function renderTools(bundle, onToast) {
   return details;
 }
 
+function reportNavigation(root) {
+  const nav = make("nav","argus-nav");
+  nav.setAttribute("aria-label","Argus report sections");
+  // Populate the jump list from sections that exist in this report only.
+  const picker = make("select","argus-section-picker");
+  picker.setAttribute("aria-label","Jump to a report section");
+  const placeholder = make("option","","More"); placeholder.value = ""; picker.append(placeholder);
+  const links = new Map();
+  const chapters = [
+    ["argus-targets", "Ratings & valuation"],
+    ["argus-forecasts", "Forecasts", "Forecasts"],
+    ["argus-quarters", "Quarterly figures"],
+    ["argus-source-data", "Financial history", "History"],
+    ["argus-overview", "Key facts", "Key facts"],
+    ["argus-revisions", "Guidance & revisions", "Revisions"],
+    ["argus-analyst", "Analyst commentary", "Notes"],
+    ["argus-a6", "A6 quantitative analysis", "A6"],
+    ["argus-a6-history", "A6 financial history"],
+    ["argus-options", "Options", "Options"],
+    ["argus-sources", "Source PDFs"],
+    ["argus-capture", "Source checks"]
+  ];
+  const primary = chapters.filter(([id,,name]) => name && root.querySelector("#" + id))
+    .filter(([id]) => id !== "argus-overview" || !root.querySelector("#argus-revisions") || !root.querySelector("#argus-source-data"))
+    .slice(0,3).map(([id]) => id);
+  for (const [id,label,short] of chapters) {
+    if (!root.querySelector("#"+id)) continue;
+    const link = make("a",short ? "chapter" : "picker-only",short || label);
+    if (primary.includes(id)) link.classList.add("quick-chapter");
+    if (id === "argus-forecasts") link.classList.add("phone-jump");
+    link.href = "#" + id;
+    nav.append(link);
+    links.set(id,link);
+    const option = make("option","",label); option.value = id; picker.append(option);
+  }
+  picker.onchange = () => {
+    const link = links.get(picker.value);
+    picker.value = "";
+    if (link) link.click();
+  };
+  nav.append(picker);
+  return nav;
+}
+
 export function renderArgusReport(root, bundle, { onToast } = {}) {
   clear(root);
   root.classList.add("argus-report");
-
-  const hasForecasts=Object.values(bundle.analyst?.marketData || {}).some(t=>t?.rows?.length) || Boolean(bundle.analyst?.forecastUpdates?.length);
+  const { analyst, a6, options } = bundle;
+  const targetSection = make("section","argus-target-section");
+  targetSection.id = "argus-targets";
+  targetSection.setAttribute("aria-label","Rating, target and valuation");
+  if (bundle.title) targetSection.append(make("h2","argus-issuer",bundle.title));
+  if (analyst) {
+    const extra = [analyst.priorTarget && "Previous target " + analyst.priorTarget, analyst.analyst && "Analyst: " + analyst.analyst];
+    targetSection.append(reportCard("Argus Analyst",analyst,extra));
+  } else if (a6) targetSection.append(a6Card(a6));
+  else if (options) targetSection.append(reportCard("Argus Options",options));
+  root.append(targetSection);
   // Each PDF is useful on its own. Only show documents the reader can open.
   const single = bundle.reports.length === 1;
   const sourceSet = make("section", "argus-source-set" + (single ? " is-single" : ""));
@@ -467,59 +587,20 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
     card.append(copy);
     sourceList.append(card);
   }
-  if (hasForecasts) {
-    const jump = make("button", "phone-jump", "View forecasts & revisions ↓");
-    jump.type = "button";
-    jump.dataset.scrollTarget = "argus-forecasts";
-    sourceSet.append(jump);
-  }
-  if(bundle.listingNote)sourceSet.append(make("p","source-page-gap",bundle.listingNote));
-  for(const r of bundle.reports||[]){const gap=missingPageNote(r.textCoverage);if(gap){const note=make('p','source-page-gap',r.label+': '+gap);note.append(sourcePill(r,r.textCoverage.missingPages[0]));sourceSet.append(note);}}
+  const warnings = make("div","argus-notices");
+  if(bundle.listingNote)warnings.append(make("p","source-page-gap",bundle.listingNote));
+  for(const r of bundle.reports||[]){const gap=missingPageNote(r.textCoverage);if(gap){const note=make('p','source-page-gap',r.label+': '+gap);note.append(sourcePill(r,r.textCoverage.missingPages[0]));warnings.append(note);}}
+  if (warnings.childElementCount) root.append(warnings);
   if (!single && bundle.latestPrice != null) sourceSet.append(make("p", "argus-source-price", `Reported price: ${bundle.latestPrice} · ${bundle.latestPriceSource}${bundle.latestPriceReportDate ? ` · Report dated ${bundle.latestPriceReportDate}` : " · Report date not captured"}`));
-  root.append(sourceSet);
 
-  const targetSection = make("section", "argus-target-section");targetSection.id="argus-targets";
-  const targetHeading = make("div", "argus-target-heading");
-  targetHeading.append(make("div", "", "Ratings & price targets"));
-  targetSection.append(targetHeading);
-  const targetGrid = make("div", "argus-target-grid");
-  if (bundle.analyst) {
-    const analyst = bundle.analyst;
-    const extras = [bundle.analyst?.priorTarget ? `Previous target ${bundle.analyst.priorTarget}` : null, bundle.analyst?.analyst ? `Analyst: ${bundle.analyst.analyst}` : null];
-    targetGrid.append(reportCard("Analyst target", analyst, bundle.targetComparison.analystTarget, bundle.targetComparison.analystPrice, bundle.targetComparison.analystUpside, extras));
-  }
-  if (!bundle.analyst && bundle.options) targetGrid.append(reportCard('Target quoted in Options report', bundle.options, bundle.options.targetPrice, bundle.options.currentPrice, null));
-  if (bundle.a6) {
-    targetGrid.append(reportCard("A6 quantitative target", bundle.a6, bundle.targetComparison.a6Target, bundle.targetComparison.a6Price, bundle.targetComparison.a6Upside, [bundle.a6.ratingSince ? `Rating since ${bundle.a6.ratingSince}` : null]));
-  }
-  targetSection.append(targetGrid);
-  root.append(targetSection);
-
-  const nav = make("nav", "argus-nav");
-  nav.setAttribute("aria-label", "Argus report sections");
-  const links = [
-    ...(hasForecasts ? [["#argus-forecasts", "Forecasts & revisions", true]] : []),
-    ["#argus-overview", "Key facts", Boolean(bundle.analyst)],
-    ...(!hasForecasts ? [["#argus-forecasts", "Forecasts & revisions", Boolean(bundle.analyst)]] : []),
-    ["#argus-analyst", "Analyst", Boolean(bundle.analyst)],
-    ["#argus-a6", "A6 Quant", Boolean(bundle.a6)],
-    ["#argus-options", "Options", Boolean(bundle.options)],
-    ["#argus-source-data", "Financial history", Boolean(bundle.analyst?.tables.length || bundle.a6?.tables.length)],
-    ["#argus-capture", "Source checks", true]
-  ];
-  links.filter(([, , visible]) => visible).forEach(([href, label], index) => {
-    const link = make("a", "", label);
-    link.href = href;
-    nav.append(link);
-  });
-  root.append(nav);
-  const forecasts=renderForecasts(bundle);
-  if(hasForecasts && forecasts)root.append(forecasts);
-
+  const charts = renderForecasts(analyst);
+  if (charts) root.append(charts);
+  const history = renderSourceTables(analyst || a6, "argus-source-data");
+  if (history) root.append(history);
   if (bundle.analyst) {
     const snapshot = make("section", "argus-section argus-overview-section");
     snapshot.id = "argus-overview";
-    snapshot.append(sectionHeading("", "Key facts", "Figures from the Analyst report.", bundle.analyst));
+    snapshot.append(sectionHeading("", "Key facts", "", bundle.analyst));
     const snapshotFields = [
       ...(bundle.analyst.horizonRatings || []).map(fact => ({ label: fact.metric, value: fact.raw, proof: fact })),
       { label: "Financial strength", key:'financialStrengthRating', value: bundle.analyst.financialStrengthRating, emphasis: true },
@@ -527,10 +608,7 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
       { label: "Market cap", key:'marketCap', value: bundle.analyst.marketCap },
       { label: "Revenue", key:'revenueTtm', value: bundle.analyst.revenueTtm },
       { label: "After-tax income", key:'afterTaxIncome', value: bundle.analyst.afterTaxIncome },
-      { label: "Current FY P/E", key:'currentFyPe', value: bundle.analyst.currentFyPe },
       { label: "Prior FY P/E", key:'priorFyPe', value: bundle.analyst.priorFyPe },
-      { label: "Price / sales", key:'priceSales', value: bundle.analyst.priceSales },
-      { label: "Price / book", key:'priceBook', value: bundle.analyst.priceBook },
       { label: "Book value / share", key:'bookValuePerShare', value: bundle.analyst.bookValuePerShare },
       { label: "Debt / capital", key:'debtCapital', value: bundle.analyst.debtCapital },
       { label: "Current ratio", key:'currentRatio', value: bundle.analyst.currentRatio },
@@ -567,22 +645,21 @@ export function renderArgusReport(root, bundle, { onToast } = {}) {
       if (list.children.length) { group.append(list); factGroups.append(group); }
     }
     snapshot.append(factGroups);
-    root.append(snapshot);
+    if (factGroups.childElementCount) root.append(snapshot);
   }
-
-  if (!hasForecasts && forecasts) root.append(forecasts);
-  const analyst = renderAnalyst(bundle);
-  if (analyst) root.append(analyst);
-  const a6 = renderA6(bundle);
-  if (a6) root.append(a6);
-  const options = renderOptions(bundle);
-  if (options) root.append(options);
-  const sources = renderSourceTables(bundle);
-  if (sources) root.append(sources);
-  root.append(renderCoverage(bundle), renderTools(bundle, onToast));
-
-  const disclaimer = make("aside", "disclaimer argus-disclaimer");
-  disclaimer.append(make("strong", "", "Source summary—not independent stock analysis. "));
-  disclaimer.append(document.createTextNode("This page organizes the selected Argus PDFs. Analyst, A6 quantitative, and options values remain tied to their original report type and date; the app does not create a new buy/sell recommendation."));
-  root.append(disclaimer);
+  const revisions = renderRevisions(analyst);
+  if (revisions) root.append(revisions);
+  const notes = renderAnalyst(bundle);
+  if (notes) root.append(notes);
+  const quant = renderA6(bundle);
+  if (quant) root.append(quant);
+  if (analyst && a6) {
+    const quantHistory = renderSourceTables(a6,"argus-a6-history");
+    if (quantHistory) root.append(quantHistory);
+  }
+  const strategies = renderOptions(bundle);
+  if (strategies) root.append(strategies);
+  root.append(sourceSet, renderCoverage(bundle), renderTools(bundle, onToast));
+  (warnings.childElementCount ? warnings : targetSection).after(reportNavigation(root));
+  root.append(make("aside","disclaimer argus-disclaimer","Ratings, targets and estimates are from the dated Argus reports. Prices are not live."));
 }

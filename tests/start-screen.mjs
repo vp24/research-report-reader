@@ -28,7 +28,7 @@ try {
         assert.equal(await p.getByRole('heading',{level:1}).count(),1);
       }
       await p.setViewportSize({width:390,height:844});
-      await p.locator('#start-guide summary').tap();assert.match(await p.locator('#start-guide').innerText(),/one Argus PDF.*opens on its own.*combine Analyst, A6 and Options/i);
+      await p.locator('#start-guide summary').tap();assert.match(await p.locator('#start-guide').innerText(),/single Argus Analyst PDF.*phone.*A6 or Options.*later/i);
       await p.locator('#start-files').setInputFiles({name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('notes')});
       const err=p.locator('#start-error-slot [role=alert]');await err.waitFor();assert.match(await err.innerText(),/Choose a PDF/);
       await p.locator('#dismiss-error').tap();assert.equal(await p.evaluate(()=>document.activeElement.id),'start-files');

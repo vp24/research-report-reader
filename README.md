@@ -1,11 +1,15 @@
-# Research Report Reader 4.15
+# Research Report Reader 4.16
 
 A public, static Morningstar and Argus PDF reader for phones and computers.
 It surfaces source financials, forecasts, targets and analyst reasoning, retaining
 historical years, units, actual/forecast labels and distinctions between sources.
 It does not generate an independent investment recommendation. On the opening screen, tap the visible **Choose Files** button or anywhere in its box (or drop PDFs on a computer). **File picker didn’t open?** offers a direct browser link and, where available, an alternative system chooser. **Which PDFs can I open?** explains the supported files and offers an optional way to stage Argus sources one at a time. One Morningstar or Argus PDF opens directly, including a single Analyst PDF saved from a mobile app. The reader only shows the reports you selected. If you start with one Argus PDF, tap **Add PDF** when you get another. For a matching company, choose **Add to this report** or **Open separately**. Use **Combine PDFs** beside the open source to attach another Argus type to the same company. The reader shows each file’s own type and date. A renamed copy reopens the original; a different edition of the same source stays separate.
 
-All years open by default. Tap **View financials & forecasts**, then a metric such as **Net income** to see it across years, or tap a **year or quarter heading** to read the figures for that period in one list. Morningstar keeps the priority fields and both sides of a forecast revision together. Argus separates the annual and quarterly figures, and each historical table stays with its Analyst or A6 PDF. When the source explicitly separates actuals from estimates, wide tables start at that boundary; swipe to see earlier or later years. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
+**Argus on a phone:** Open the Analyst PDF directly. Start with the dated rating, target, reported price and valuation. The annual and quarterly charts place periods down the screen when they contain one or two measures. Tap **History** and choose a year for that year's financial tables, or use **More** for commentary, source PDFs and other available sections. A6 and Options appear in their own sections only if added.
+
+**Morningstar:** Tap **View financials & forecasts** for the priority fields, including both sides of a forecast revision. Wide tables start at the actual/forecast boundary when the source makes it clear; swipe to see earlier or later years.
+
+All years open by default. Tap a metric for all its periods, or a year or quarter heading for one period. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
 
 If a chart misses a number or two numbers collide in one table column, independently aligned quarters, years and forecast revisions stay visible. If the row cannot be aligned safely, open its original PDF page. “Not captured” means the reader found no value at that position; “Review” flags conflicting placement. A printed zero, dash or N/A keeps its original meaning. When you tap a value, the PDF viewer highlights the printed figure if its position is known.
 

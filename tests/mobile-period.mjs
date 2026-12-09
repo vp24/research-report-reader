@@ -59,8 +59,15 @@ try{
    await page.setViewportSize({width:740,height:340});await noOverflow();await p.locator('.period-line').tap();await page.locator('#source-viewer').waitFor();await page.locator('#source-close').tap();
    await p.locator('.period-close').tap();await closed();
    await page.setViewportSize({width:390,height:844});await read('#toolbar-add-report',[historyExample('analyst'),historyExample('a6')],4);
-   const historical=page.locator('#argus-source-data .argus-table-details');assert.equal(await historical.count(),2);
+   const histories=page.locator('#argus-report-view .argus-history');
+   const historical=histories.locator('.argus-table-details');assert.equal(await historical.count(),2);
    for(const [i,provider,value,date] of [[0,'argus-analyst','0.12','Nov 02, 2042'],[1,'argus-a6','0.42','Nov 09, 2042']]){
+     const years=histories.nth(i).locator('.argus-history-years button');
+     assert.deepEqual(await years.allTextContents(),['2040','2041','2042']);
+     await years.nth(1).tap();await p.waitFor();
+     assert.equal(await selected(),'FY 2041');assert.deepEqual(await values(),[value,'0.00']);
+     assert.ok((await p.locator('#period-reader-context').innerText()).includes(date));
+     await p.locator('.period-close').tap();await closed();
      const box=historical.nth(i);if(!await box.evaluate(d=>d.open))await box.locator('summary').tap();
      await box.locator('th[data-printed-period="2041"] button').tap();
      assert.equal(await p.locator('.period-group').count(),1);assert.deepEqual(await values(),[value,'0.00']);
