@@ -2,9 +2,11 @@
 
 All web pickers are native controls. The startup script keeps the latest file choice or drop in memory until the reader is ready. A focus event can recover a selection when Files returns without a change event. The Argus and Morningstar dialogs own their pickers; opening or cancelling one does not lock the workspace.
 
+Treat a standalone Argus document as complete. Keep the optional Combine PDFs action; only display sources actually present. The recommendation grid prints unselected alternatives as well as the active choice, so a text-only first match is not evidence of a rating. Preserve the separate prior figures for management guidance and analyst estimates.
+
 Positioned table rows carry per-cell validation. If a collision is confined to one printed column, keep the other clearly anchored values and their precise source bounds; numbers outside the grid require row-level review. Current and previous revision cells carry their own validation in the short view, full tables, phone views and text export.
 
-Current release: 4.14.0, session-only static website. This supersedes v4.3's
+Current release: 4.15.0, session-only static website. This supersedes v4.3's
 Node/SQLite account-and-library architecture at the user's explicit request.
 The user wants a simple public link, free/cheap hosting, phone and desktop use,
 and no programmer setup for readers. Long-term report saving is no longer needed.

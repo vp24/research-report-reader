@@ -210,12 +210,12 @@ function renderOriginalPdfActions(documents) {
   const names = { 'morningstar': 'Morningstar', 'argus-analyst': 'Argus Analyst', 'argus-a6': 'Argus A6', 'argus-options': 'Argus Options' };
   if (documents.length < 3 && documents.every(d => String(d.type).startsWith('argus-'))) {
     const launch = () => { if (operationBusy) return; refs.reportMenu.open=false; argusImporter.show(documents, recordId); };
-    const button = make('button', 'add-argus-sources', 'Add another source');
+    const button = make('button', 'add-argus-sources', 'Combine PDFs');
     button.type='button';button.id='add-argus-sources';button.onclick=launch;
+    button.title='Add another Argus PDF for this company';button.setAttribute('aria-label','Combine PDFs: '+button.title);
     const heading=refs.argusReportView.querySelector('.argus-source-set-heading');
     if (heading) heading.append(button);
-    refs.argusReportView.querySelectorAll("[data-add-argus-type]").forEach(card => { card.onclick=launch; });
-    const menuButton=make('button', '', 'Add remaining Argus reports…');
+    const menuButton=make('button', '', 'Add another Argus PDF…');
     menuButton.type='button';menuButton.onclick=launch;host.append(menuButton);
   }
   documents.forEach((source, index) => {
@@ -1048,7 +1048,7 @@ function renderArgusBundle(bundle) {
   refs.reportView.hidden = true;
   refs.argusReportView.hidden = false;
   refs.reportMenu.hidden = false;
-  refs.workspaceContext.textContent = "Argus research bundle";
+  refs.workspaceContext.textContent = bundle.reports.length === 1 ? "Argus " + bundle.reports[0].label : `Argus · ${bundle.reports.length} reports`;
   refs.workspaceTitle.textContent = bundle.ticker ? `${bundle.title} (${bundle.ticker})` : bundle.title;
   displayPhoneTicker(bundle.ticker);
   if(firstOpen)refs.workspaceTitle.focus({preventScroll:true});
@@ -1067,7 +1067,7 @@ async function persistMorningstar(document, existingRecord = null) {
 async function persistArgus(documents, existingRecord = null, updateId = null) {
   if (existingRecord) return existingRecord;
   if (!window.desktopApi?.importBundle) return null;
-  setStatus("Opening Argus reports", "busy");
+  setStatus(documents.length === 1 ? "Opening Argus PDF" : "Opening Argus reports", "busy");
   return window.desktopApi.importBundle({ updateId, documents: documents.map((document) => ({ name: document.name, bytes: document.bytes, sourceType: document.type, reportDate:modelFor(document)?.reportDate,exchange:modelFor(document)?.exchange })) });
 }
 

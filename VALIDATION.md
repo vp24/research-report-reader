@@ -1,6 +1,8 @@
-# Release checks — 4.14.0
+# Release checks — 4.15.0
 
-Updated December 6, 2026. The website ZIP runs locally before deployment. Physical devices and the new build on the production host are separate checks.
+Updated December 9, 2026. A separate mobile-exported Analyst PDF was selected through the native file input in local Chromium. The single report opened without a wizard. Checked source price, target, four annual periods, 16 quarters, five separate notes, two marked rating horizons and separate guidance and analyst revisions with different prior values. The source links opened the relevant pages. There was no external request, script error or page-level overflow at 320, 390, 412, 1024 and 1440 CSS pixels, and refresh cleared the report. This is browser testing, not a physical phone or a production-host check.
+
+Generated examples cover rating cells in different positions, ambiguous or missing highlights, signs at the beginning of a bullet, mixed guidance and consensus and appending optional sources. The private reference run matched all 1,375 checked figures in 132 tables across 24 reports. The period view matched 668 independent references among 3,052 displayed cells across 426 selections; 952 printed positions were checked separately. These counts overlap and are not an accuracy score. Only synthetic cases and code belong in the repository.
 
 ## Intake and source fidelity (4.14)
 

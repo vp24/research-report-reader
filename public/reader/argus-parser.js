@@ -161,12 +161,12 @@ function sectionBetweenLast(text, startAlias, endAliases = []) {
 }
 
 function extractBullets(body, max = 8) {
-  const lines = String(body || "").split("\n");
+  // A bullet may be its own positioned item, a line prefix or inline in the text stream.
+  const lines = String(body || "").replace(/\s*([•●▪◦])\s*/g, "\n$1 ").split("\n");
   const bullets = [];
   let current = "";
   const flush = () => {
     const value = normalizeSpace(current)
-      .replace(/^[•●▪◦\u2022-]+\s*/, "")
       .replace(/\.{2,}$/, ".");
     if (value) bullets.push(value);
     current = "";
@@ -174,7 +174,7 @@ function extractBullets(body, max = 8) {
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
-    const bullet = line.match(/^[•●▪◦\u2022-]+\s*(.+)$/);
+    const bullet = line.match(/^(?:[•●▪◦]+\s*|-\s+)(.+)$/);
     if (bullet) {
       flush();
       current = bullet[1];
@@ -283,7 +283,8 @@ function parseAnalyst(text, document = {}) {
   });
 
   const notesSection = sectionBetween(cleaned, [/ARGUS\s+RATING\s*:\s*(?:BUY|HOLD|SELL)[^\n]*(?:\n|$)/i], ["INVESTMENT THESIS"]);
-  const notes = notesSection ? (extractBullets(notesSection.body, 8).length ? extractBullets(notesSection.body, 8) : paragraphHighlights(notesSection.body, 6)) : [];
+  const bullets = extractBullets(notesSection?.body);
+  const notes = notesSection && !bullets.length ? paragraphHighlights(notesSection.body, 6) : bullets;
 
 
   return {
@@ -531,6 +532,11 @@ export function parseArgusDocument(document) {
     report[key]=matches[0].raw;report.factEvidence[key]=matches[0];
   }
   if (report.type === REPORT_TYPES.analyst) {
+    const ratings = report.sourceFacts.filter(f => f.layout === 'rating-grid');
+    report.horizonRatings = ratings.filter(f => {
+      const same = ratings.filter(other => keyText(other.metric) === keyText(f.metric));
+      return same[0] === f && same.every(other => other.raw === f.raw);
+    });
     report.priorTarget ||= firstMatch(report.text, [/target\s+price\s+to\s+\$[\d,.]+\s+(?:\()?from\s+(\$[\d,.]+)/i]);
   }
   const statements = statementsFromSections(report, document);
@@ -646,6 +652,7 @@ export function buildArgusPlainTextSummary(bundle) {
   if (bundle.listingNote) lines.push(bundle.listingNote);
   if (bundle.analyst) {
     lineIf(lines, "Analyst rating", bundle.analyst.rating);
+    for (const fact of bundle.analyst.horizonRatings || []) lineIf(lines, fact.metric, fact.raw);
     lineIf(lines, "Analyst target", bundle.analyst.targetPrice);
     lineIf(lines, "Previous analyst target", bundle.analyst.priorTarget);
     lineIf(lines, "Analyst report price", bundle.analyst.currentPrice);

@@ -54,7 +54,7 @@
           <div>
             <strong>This session only</strong>
             <span>PDFs stay in this tab. Refreshing or closing it clears the reports. Keep your original files.</span>
-            <small class="app-version">Web version 4.14</small>
+            <small class="app-version">Web version 4.15</small>
           </div>
         </div>
       </aside>
@@ -134,7 +134,7 @@
               <summary>Which PDFs can I open?<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
               <dl>
                 <div><dt>Morningstar</dt><dd>Choose one Equity Analyst Report PDF.</dd></div>
-                <div><dt>Argus</dt><dd>Start with any Analyst, A6 Quantitative, or Options PDF. Add the others now or later for the same company.<br><button id="empty-open-argus" type="button" disabled>Add Argus files one at a time</button></dd></div>
+                <div><dt>Argus</dt><dd>If your phone gives you one Argus PDF, choose it above. It opens on its own. You can also combine Analyst, A6 and Options PDFs for the same company.<br><button id="empty-open-argus" type="button" disabled>Add Argus files one at a time</button></dd></div>
               </dl>
               <p class="start-guide-note">On a phone, check Downloads in the Files app for the PDF you saved.</p>
             </details>
@@ -255,7 +255,7 @@
           <div>
             <span class="section-label">Add research</span>
             <h2>Which report are you opening?</h2>
-            <p>Morningstar uses one PDF. Argus accepts any of its three report types.</p>
+            <p>Choose a Morningstar or Argus PDF. One file is enough.</p>
           </div>
           <button class="dialog-close" value="cancel" aria-label="Close" type="submit">×</button>
         </div>
@@ -267,7 +267,7 @@
           <input id="dialog-morningstar-file" class="sr-only" type="file" accept="application/pdf,.pdf" aria-label="Choose a Morningstar PDF"></label>
           <button id="choose-argus" class="provider-dialog-option" value="cancel" type="button">
             <span class="provider-logo argus-logo">A</span>
-            <span><strong>Argus</strong><small>Open one to three PDFs</small><em>Analyst + A6 + Options can be combined into one company view</em></span>
+            <span><strong>Argus</strong><small>Open an Argus PDF</small><em>Analyst, A6 or Options · combine reports if you have more than one</em></span>
             
           </button>
         </div>
@@ -287,7 +287,7 @@
       <div>
         <span>PDF</span>
         <strong>Drop report PDF(s)</strong>
-        <small>Morningstar uses one PDF. Argus can use up to three.</small>
+        <small>One Morningstar or Argus PDF is enough.</small>
       </div>
     </div>
     <dialog id="source-viewer" class="source-viewer" aria-labelledby="source-viewer-title">

@@ -2,10 +2,49 @@ import {printedBounds} from './cell-evidence.js';
 import { compact, keyFor, financialValue, accountingBasis, VALUE_PATTERN, PARSER_VERSION } from './financial-data.js';
 import { positionedLines } from './pdf-document.js';
 
+// A recommendation grid prints every possible rating, including the ones
+// that are not selected. Require a single highlighted cell in a complete row.
+function markedRating(page, label, choices) {
+  if (choices.length !== 3 || new Set(choices.map(c => c.text.toUpperCase())).size !== 3) return null;
+  const heading = page.items?.some(i => /^Argus Recommendations$/i.test(compact(i.text))
+    && i.y < label.y && label.y - i.y < label.height * 10 && i.x <= label.x + label.height && i.x + i.width >= label.x);
+  if (!heading) return null;
+  const boxes = [];
+  for (const item of choices) {
+    const x = item.x + item.width / 2, y = item.y - item.height / 2;
+    const hits = (page.rectangles || []).filter(b => b.left < x && x < b.right && b.top < y && y < b.bottom
+      && b.right - b.left >= item.width - 1 && b.bottom - b.top >= item.height
+      && b.right - b.left <= 5 * item.height && b.bottom - b.top <= 4 * item.height);
+    if (hits.length !== 1 || hits[0].alpha !== 1 || !/^#[a-f0-9]{6}$/i.test(hits[0].color)) return null;
+    const box = hits[0], first = boxes[0];
+    if (first && (boxes.at(-1).right > box.left || Math.abs(box.top - first.top) > 1 ||
+      Math.abs(box.bottom - first.bottom) > 1 || Math.abs((box.right - box.left) - (first.right - first.left)) > 1)) return null;
+    boxes.push(box);
+  }
+  const colors = boxes.map(b => b.color.toLowerCase());
+  const index = colors.findIndex(c => colors.indexOf(c) === colors.lastIndexOf(c));
+  if (index < 0 || new Set(colors).size !== 2) return null;
+  // A single pale cell next to two colored cells is not a selected rating.
+  const rgb = color => color.slice(1).match(/../g).map(v => parseInt(v, 16));
+  const common = rgb(colors.find(c => c !== colors[index])), selected = rgb(colors[index]);
+  if (Math.max(...common) - Math.min(...common) > 18 || !selected.some((v, i) => common[i] - v >= 48)) return null;
+  const active = choices[index], sourceBounds = printedBounds([active]);
+  if (!sourceBounds) return null;
+  return { metric: compact(label.text), raw: active.text, value: active.text, sourcePage: page.number,
+    sourceBounds, sourcePrecision: 'value', layout: 'rating-grid', validation: 'marked-choice' };
+}
+
 export function sourceFacts(document) {
   const facts = [];
   for (const page of document.pages || []) for (const line of page.lines) {
+    const horizon = line.items.findIndex(i => /\b(?:months?|years?)[ -]+rating\s*:?\s*$/i.test(i.text));
+    if (horizon >= 0) {
+      const choices = line.items.slice(horizon + 1).filter(i => /^(?:BUY|SELL|HOLD)$/i.test(i.text));
+      const selected = markedRating(page, line.items[horizon], choices);
+      if (selected) facts.push(selected);
+    }
     for (let i = 0; i < line.items.length - 1; i++) {
+      if (horizon >= 0 && i >= horizon) break;
       const label = line.items[i], value = line.items[i + 1];
       if (label.text.length > 100 || !/[A-Za-z]/.test(label.text) || /\b(?:Report|Rating Since)\b/i.test(label.text)) continue;
       if (VALUE_PATTERN.test(label.text) || value.x - label.x - label.width < 2 || value.x <= label.x) continue;
@@ -76,6 +115,22 @@ function readQuantity(sentence,m) {
   return {...value,context:sentence.slice(Math.max(0,start-60),stop+65)};
 }
 
+function outlookOrigins(sentence) {
+  const origins = [];
+  // "Based on management guidance, we are raising our ... estimate" attributes
+  // the amounts to the analyst. Retain both origins if guidance quotes a value,
+  // if there is a second guidance clause, or if the speaker is ambiguous.
+  const own = /\bwe\s+(?:are\s+)?(?:rais(?:e|ing)|lower(?:ing)?|revis(?:e|ing)|increas(?:e|ing)|reduc(?:e|ing)|cut(?:ting)?|maintain(?:ing)?)\s+our\b[^.;]{0,80}\b(?:estimates?|forecasts?)\b/i.exec(sentence);
+  const context = own && sentence.slice(0, own.index);
+  const contextual = context && /^(?:based on|following|given|after|in light of|reflecting)\b.*\bguidance\b.*,\s*$/i.test(context)
+    && !/[$€£¥%]|\d[.,]\d|\b(?:million|billion|trillion|basis points|per share|of \d+|to \d+|from \d+)\b/i.test(context);
+  const guidanceText = contextual ? sentence.slice(own.index) : sentence;
+  if (/\b(?:management|guidance|company expects|company is estimating|is guiding)\b/i.test(guidanceText)) origins.push('management guidance');
+  if (/\b(?:our|we)\b[^.]{0,100}\b(?:estimates?|forecasts?|expect|project|look for)\b/i.test(sentence)) origins.push('Argus estimate');
+  if (/\bconsensus\b/i.test(sentence)) origins.push('consensus');
+  return origins;
+}
+
 export function statementsFromSections(report, document = {}) {
   const sections = (report.sections || report.sectorSections || []).filter(s => s.found);
   const observations = [], updates = [];
@@ -90,11 +145,8 @@ export function statementsFromSections(report, document = {}) {
       // They are retained in structured tables rather than promoted as prose.
       if (words.filter(w => /[a-z]{2}/.test(w)).length / words.length < .45) continue;
       const periods = [...sentence.matchAll(/\b(?:FY\s*\d{2,4}|[1-4]\s*Q\s*\d{2,4}|Q[1-4]\s*\d{2,4}|\d{4})\b/g)].map(m => compact(m[0]));
-      const origins = [];
-      if (/\b(?:management|guidance|company expects|company is estimating|is guiding)\b/i.test(sentence)) origins.push('management guidance');
-      if (/\b(?:our|we)\b[^.]{0,100}\b(?:estimate|forecast|expect|project|look for)\b/i.test(sentence)) origins.push('Argus estimate');
-      if (/\bconsensus\b/i.test(sentence)) origins.push('consensus');
-      const forward = /\b(?:guidance|estimate|forecast|expect|project|look for|guiding)\b/i.test(sentence);
+      const origins = outlookOrigins(sentence);
+      const forward = /\b(?:guidance|estimates?|forecasts?|expect|project|look for|guiding)\b/i.test(sentence);
       const quantities = [...sentence.matchAll(quotedPattern)]
         .map(m => readQuantity(sentence,m))
         .filter(v => /[$€£¥%.]|billion|million|trillion|basis points|per share/i.test(v.raw))
@@ -110,7 +162,11 @@ export function statementsFromSections(report, document = {}) {
       if (foundPage) { evidence.sourcePage = foundPage.number; evidence.sourcePages = [foundPage.number]; }
       observations.push(evidence);
       const tableStream = /Market Overview|Key Statistics|Sector Overview|Forecasted Growth|Report Created|Argus Analyst Report|Shares Outstanding.*(?:Price|Dividend|Yield)/i.test(sentence);
-      if (forward && quantities.length && !tableStream) updates.push({ label: [origins.length === 1 ? origins[0] : 'Source outlook', periods.length === 1 ? periods[0] : null].filter(Boolean).join(' · '),
+      // Promote explicit comparisons in the reading view without changing their source order here.
+      const comparison = /\b(?:up from|down from|(?:prior|previous) (?:guidance|estimate|forecast)|to [^;]{1,48} from)\b/i.test(sentence);
+      const changed = /\b(?:rais\w*|lower\w*|increas\w*|reduc\w*|cut\w*|revis\w*|mov\w*)\b[^;]*\bfrom [^;]{1,48} to\b/i.test(sentence);
+      const revision = quantities.length >= 2 && (comparison || changed);
+      if (forward && quantities.length && !tableStream) updates.push({ revision, label: [origins.length ? origins.join(' + ') : 'Source outlook', periods.length === 1 ? periods[0] : null].filter(Boolean).join(' · '),
         value: sentence, comparison: null, sourcePage: evidence.sourcePage, evidence });
       if (periods.length === 1) previousPeriod = periods[0];
     }
