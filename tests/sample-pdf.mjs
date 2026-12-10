@@ -81,3 +81,39 @@ export function alignmentExample(provider='morningstar',offGrid=false) {
   [[32,731,'Forecast Revisions as of 6 May 2036'],[251,731,'2038'],[412,731,'2039'],[32,707,'Prior data as of 9 Feb 2036'],
    ...header(707,['Current','Prior','Current','Prior']),[32,681,'Revenue (EUR Bil)'],...values(681)]]);
 }
+
+// An invented two-column report. The PDF stream emits a bullet *after* its
+// text and puts the sidebar last, before the next page's full-width peer grid.
+const byline='Test Author, Equity Analyst, 7 May 2042';
+const heading=(y,name)=>[[186,y,name],[268,y,byline]];
+export const casePoints=[
+  'A new supplier could raise input costs.',
+  'Shipping delays could leave stores without enough stock for the holidays.',
+  'Units sold may fall by 2.5% in a downturn.'
+];
+export const morningstarCasePages=[
+  [[31,758,'Morningstar Equity Analyst Report | Report as of 8 May 2042'],[31,734,'Sample Parts'],[136,734,'SAMP'],[190,734,'QQQ'],[228,734,'6 May 2042 14:31, UTC'],
+   [31,702,'Last Price'],[135,702,'Fair Value Estimate'],[285,702,'Price/FVE'],
+   [31,688,'42.00 EUR'],[135,688,'50.00 EUR'],[285,688,'0.84'],
+   ...heading(205,'Bulls Say'),[175,186,'u'],[186,186,'Higher factory utilization could improve margins.'],
+   ...heading(152,'Bears Say'),[175,133,'u'],[186,133,casePoints[0]],
+   [186,115,'Shipping delays could leave stores'],[175,115,'u'],
+   [31,681,'Sector Industry'],[31,652,'Industrial parts'],[31,630,'Business Description'],
+   [31,608,'A fictional manufacturer of parts used to test column recognition.'],[31,44,'Copyright']],
+  [[31,743,'Competitors'],[142,728,'Issuer A'],[256,728,'Issuer B'],[367,728,'Issuer C'],[479,728,'Issuer D'],
+   [31,687,'Morningstar Rating'],[142,687,'QQQ 6 May 2042 14:31, UTC'],[256,687,'Q 2 May 2042 08:00, UTC'],
+   [367,687,'QQQQQQ 7 May 2042'],[479,687,'N/A'],
+   [31,666,'Investment Style'],[142,666,'Mid Value'],[256,666,'Large Value'],[367,666,'Small Blend'],[479,666,'Mid Growth'],
+   [186,602,'without enough stock for the holidays.'],[175,586,'u'],[186,586,casePoints[2]],
+   ...heading(558,'Economic Moat'),[186,537,'The analyst discusses supply contracts and customer relationships.']],
+  [[31,715,'Financials as of 1 Mar 2042'],[310,715,'Actual'],[386,715,'Forecast'],
+   [31,698,'Fiscal Year, ends 30 Jun'],[310,698,'2041'],[386,698,'2042'],
+   [31,682,'Revenue (EUR Bil)'],[310,682,'8.75'],[386,682,'9.01'],
+   [31,624,'Forecast Revisions as of 7 May 2042'],[360,624,'2042'],
+   [31,609,'Prior data as of 1 Mar 2042'],[310,609,'Current'],[410,609,'Prior'],
+   [31,593,'Revenue (EUR Bil)'],[310,593,'9.01'],[410,593,'8.93'],
+   [31,505,'Key Valuation Drivers as of 1 Mar 2042'],[266,505,'Discounted Cash Flow Valuation as of 1 Mar 2042'],
+   [503,486,'EUR Bil'],[31,467,'Cost of Equity %'],[214,467,'7.8'],
+   [266,467,'Total Firm Value'],[510,467,'48.7'],[266,451,'Projected Diluted Shares'],[510,451,'1.3'],
+   [266,435,'Fair Value per Share (EUR)'],[510,435,'37.46']]
+];

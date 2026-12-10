@@ -1,4 +1,4 @@
-# Research Report Reader 4.16
+# Research Report Reader 4.17
 
 A public, static Morningstar and Argus PDF reader for phones and computers.
 It surfaces source financials, forecasts, targets and analyst reasoning, retaining
@@ -7,7 +7,7 @@ It does not generate an independent investment recommendation. On the opening sc
 
 **Argus on a phone:** Open the Analyst PDF directly. Start with the dated rating, target, reported price and valuation. The annual and quarterly charts place periods down the screen when they contain one or two measures. Tap **History** and choose a year for that year's financial tables, or use **More** for commentary, source PDFs and other available sections. A6 and Options appear in their own sections only if added.
 
-**Morningstar:** Tap **View financials & forecasts** for the priority fields, including both sides of a forecast revision. Wide tables start at the actual/forecast boundary when the source makes it clear; swipe to see earlier or later years.
+**Morningstar on a phone** — Open the Equity Analyst Report PDF directly. Tap **View financials & forecasts** to see the priority fields and both sides of a forecast revision. Swipe to see earlier and later years. Tap the date beside the stars to check the cover rating when a timestamp is available. Under **Analyst research**, a split Bulls Say or Bears Say list links to both pages.
 
 All years open by default. Tap a metric for all its periods, or a year or quarter heading for one period. Tap a figure for its source PDF page, then use Back or Close to return. Switching reports in the same tab remembers your position and fiscal-year selection for each report. Fiscal-year filters never change the export. **Share reader link** shares the website only.
 

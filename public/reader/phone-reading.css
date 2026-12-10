@@ -95,3 +95,18 @@
  #argus-sources.is-single .add-argus-sources{padding:8px;font-size:13px}
  .argus-report-view.argus-report{margin-top:0}
 }
+
+/* Keep the rating timestamp from squeezing the fiscal-table link on phones. */
+#rating-date .quoted-value { min-height: 32px; color: #405875; }
+.summary-card .source-pdf-button + .source-pdf-button { margin-left: 6px; }
+@media (max-width: 540px) {
+  #morningstar-overview .identity-row { flex-direction: column; gap: 6px; padding: 0 0 8px; }
+  #morningstar-overview .rating-stack {
+    display: grid; width: 100%; grid-template-columns: auto 1fr; gap: 2px 8px;
+    align-items: center; order: -1; text-align: left;
+  }
+  #morningstar-overview .star-rating { margin: 0; justify-content: start; }
+  #rating-date { grid-column: 2; grid-row: 1 / 3; text-align: right; margin: 0; }
+  #rating-date .quoted-value { min-height: 44px; }
+  #morningstar-overview .snapshot-card small { white-space: normal; color: #566882; }
+}

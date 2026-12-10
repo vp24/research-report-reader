@@ -1,3 +1,15 @@
+# Release checks — 4.17.0
+
+December 10, 2026. Compared a 21-page Morningstar Equity Analyst Report saved from a phone with the 22-page desktop reference for the same issuer. Both contain selectable text on US Letter pages. The two editions have different dates and PDF producer versions. The five annual tables moved from page 13 to 12 and the leverage, revisions and valuation inputs from page 14 to 13. Both cover three actual and five forecast years. Differences in published prices and revisions cannot be attributed to the device.
+
+On 4.15 the mobile file already matched 409 independently checked cells across nine tables. The 392 annual, summary and revision cells plus 17 valuation inputs retained their values, missing markers, period types, model dates and printed locations on 4.17. Poppler positions confirmed each value, including two cash flow cells with an overlapping invisible text token. The full financial models of both editions matched 4.15 after excluding the parser version. A separate private manifest for the newer edition avoids mixing two sets of expected values for one ticker. All 124 figures in its eight period views matched the reference rows. These counts overlap.
+
+Both editions lost a continuation and a final bullet after a competitor grid. The old reader also exposed font codes in dated peer ratings and dropped the cash flow table's shared currency and scale on unlabeled rows. Tested an invented PDF with a misplaced bullet in text order, a sidebar, an intervening peer table, shifted financial pages, distinct rating and model dates, a non-USD scale, and missing or ambiguous boundaries. The text fallback remains available on unrecognized layouts.
+
+In local Chromium and WebKit phone profiles, both reports opened in one tab. Checked the cover and peer timestamps, all six analyst points, both continuation links, current and prior evidence, units, text downloads, session reset and page width at 320, 390, 412, 1024 and 1440 CSS pixels. No external report requests or page errors were observed. These tests exercise two desktop browser engines with mobile viewports. Physical device pickers, a live deployment and other unseen formats remain unverified.
+
+The original private suite still matched 1,375 figures from 132 tables in 24 reports. Checks covered 952 printed locations and 668 independently matched cells in 426 period views containing 3,052 displayed cells. Only synthetic fixtures belong in this repository.
+
 # Release checks — 4.16.0
 
 December 9, 2026. Reopened a single Analyst PDF saved from a phone and a separate three-file desktop set. In local Chromium, the Analyst annual and quarterly charts kept four years and 16 quarters at narrow widths. Both the issuer and dated figures led the reading order. The three-report test kept the Analyst and A6 targets, prices, dates and historical tables separate. A year opened six historical groups in the Analyst PDF. Synthetic tests cover the filtered quarter rows, missing chart sections, optional source navigation and separate histories for identical years across two originals.

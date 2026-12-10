@@ -13,7 +13,7 @@ import { installTableNavigation } from "./reading-tools.js";
 import { createArgusImporter } from "./argus-import.js";
 import { extractPdfDocument, missingPageNote, pdfOpenMessage } from "./pdf-document.js";
 import { financialValue } from './financial-data.js';
-import {formatFinancialDisplay} from './display-values.js';
+import {formatFinancialDisplay,peerRatingText,sourceRowLabel} from './display-values.js';
 import * as pdfjsLib from "./vendor/pdf.min.mjs";
 import {
   FACT_DEFINITIONS,
@@ -251,6 +251,13 @@ function openEvidence(button) {
   refs.reportMenu.open = false;
   const recordId = currentRecord.id;
   const evidence=button.dataset.evidence ? JSON.parse(button.dataset.evidence) : null;
+  if (evidence?.kind === 'peer') {
+    const display = peerRatingText(evidence.metric,evidence.kind,evidence.raw);
+    if (display !== evidence.raw) {
+      evidence.raw = display;
+      evidence.status = 'Star symbols and timestamp from the peer table';
+    }
+  }
   sourceViewer.open(sourceDocuments, index, Number(button.dataset.sourcePage) || 1, (selectedIndex, page) => window.desktopApi.openOriginalPdf({id:recordId,index:selectedIndex,sourceType:sourceDocuments[selectedIndex]?.type,page}), evidence);
 }
 refs.workspace.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('td[data-source-type]')){event.preventDefault();event.target.click();}});
@@ -773,7 +780,14 @@ function renderSections(report) {
     const summary = make("summary");
     const title = make("div");
     title.append(make("h3", "", section.title));
-    title.append(section.found ? sourcePdfButton(section.sourcePage) : make("span", "summary-source", "Not captured · check source PDF"));
+    if (section.found) {
+      const pages = section.sourcePages || [section.sourcePage];
+      for (const page of pages) {
+        const button = sourcePdfButton(page);
+        if (pages.length > 1) button.textContent = `PDF p. ${page}`;
+        title.append(button);
+      }
+    } else title.append(make("span", "summary-source", "Not captured · check source PDF"));
     summary.append(title, make("b", "", "+"));
     card.append(summary);
 
@@ -850,12 +864,12 @@ function renderSourceTables(report) {
     const isMarked = markedRows.get(active.id)?.has(rowData.key);
     if (isMarked) row.className = "priority-source-row";
     const rowHeader = make("th", "sticky-metric");
-    rowHeader.append(document.createTextNode(rowData.label));
+    rowHeader.append(document.createTextNode(sourceRowLabel(active,rowData)));
     row.append(rowHeader);
     selectedColumns.forEach((column) => {
       const raw=rowData.values[column.sourceIndex],proof=rowData.cells?.[column.sourceIndex] || {};
       const validation=proof.validation || rowData.cellValidation?.[column.sourceIndex] || rowData.validation;
-      const cell=make('td',column.period==='forecast'?'forecast-col':'',validation==='review-alignment'?'Review':raw ?? 'Not captured');
+      const cell=make('td',column.period==='forecast'?'forecast-col':'',validation==='review-alignment'?'Review':peerRatingText(rowData.label,column.period,raw) ?? 'Not captured');
       attachEvidence(cell,{metric:rowData.label,raw,period:column.label,kind:column.period,variant:column.variant,basis:proof.basis,unit:proof.unit,modelDate:proof.modelDate,validation,sourceBounds:proof.sourceBounds || rowData.bounds,sourcePrecision:proof.sourcePrecision,sourcePage:rowData.sourcePage || active.sourcePage});row.append(cell);
     });
     tbody.append(row);
@@ -941,6 +955,13 @@ function renderReport(report) {
   const gap=missingPageNote(report.textCoverage);
   if(gap){const notice=make('span','source-page-gap',gap);notice.append(sourcePdfButton(report.textCoverage.missingPages[0]));refs.reportMeta.append(notice);}
   const proofs=report.factEvidence || {};
+  const ratingDate=document.getElementById('rating-date');
+  ratingDate.hidden=!proofs.starRating?.date;
+  ratingDate.replaceChildren();
+  if (!ratingDate.hidden) {
+    const rating=proofs.starRating;
+    quotedValue(ratingDate,rating.date,'morningstar',{...rating,raw:rating.value},{reportDate:report.facts.reportDate});
+  }
   for(const [id,node] of [['currentPrice',refs.heroPrice],['fairValue',refs.heroFairValue],['priceFairValue',refs.heroPriceFve],['economicMoat',refs.heroMoat]]){
     const value=id==='economicMoat'?displayFactValue(report,{id}):report.facts[id] ?? '—';
     quotedValue(node,value,'morningstar',proofs[id],{reportDate:report.facts.reportDate});
@@ -1451,16 +1472,17 @@ function resetSessionView() {
   savedReports = [];
   showEmptyState();
   for (const key of ['priorityGrid','factsGrid','sectionsList','sourceTableHost','tableTabs','argusReportView']) clear(refs[key]);
-  for(const id of ['price-date','fair-value-date'])document.getElementById(id).textContent='';
   for (const key of ['reportTitle','reportMeta','heroPrice','heroFairValue','heroPriceFve','heroMoat','heroMoatTrend','forecastDescription','priorityCoverage','qualityScore','qualityDetail']) refs[key].textContent = '';
   clear(document.getElementById('original-pdf-actions'));
   clear(refs.starRating);
+  refs.starRating.removeAttribute('aria-label');
+  for (const id of ['price-date','fair-value-date','rating-date','ticker-mark']) clear(document.getElementById(id));
+  document.getElementById('rating-date').hidden = true;
   for(const input of reportPickers)input.value='';
   refs.librarySearch.value = '';
   activeLibraryProvider = 'all';
   refs.libraryProviderFilter.querySelectorAll('[data-library-provider]').forEach(b => b.classList.toggle('active', b.dataset.libraryProvider === 'all'));
   argusImporter.reset();
-  for(const id of ['price-date','fair-value-date'])document.getElementById(id).textContent='';
   const errorBox=document.getElementById('operation-error');errorBox.querySelector('span').textContent='';errorBox.hidden=true;
   clearTimeout(toastTimer);refs.toast.textContent='';refs.toast.hidden=true;
   renderLibrary();

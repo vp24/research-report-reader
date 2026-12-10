@@ -1,3 +1,4 @@
+import {printedBounds} from './cell-evidence.js';
 // Read each value under its own printed heading. A missing field must not shift
 // a rating, currency or date into the neighboring column.
 const normalize=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -26,7 +27,23 @@ function anchors(items){
  }
  return result;
 }
-export function morningstarHeadlines(doc) {
+// The date beside the issuer's stars can differ from both the report date
+// and the same issuer's entry in the peer grid.
+function datedRating(page, strip, ticker) {
+  if (!ticker) return null;
+  const matches = page.lines.filter(line => {
+    const items=line.items;
+    return line.y < strip.y && items.length >= 4 && items.at(-3).text === ticker
+      && /^(?:Q{1,5}|★{1,5})$/.test(items.at(-2).text) && printedDate.test(items.at(-1).text);
+  });
+  if (matches.length !== 1) return null;
+  const [stars, date] = matches[0].items.slice(-2), count=stars.text.length;
+  const box = printedBounds([stars]);
+  return {metric:'Morningstar rating', raw:stars.text, value:count+' '+(count===1?'star':'stars'),
+    date:date.text, sourcePage:page.number, sourceBounds:box, sourcePrecision:box?'value':'page', status:'label-aligned'};
+}
+
+export function morningstarHeadlines(doc, ticker) {
  for(const page of doc?.pages||[])for(const line of page.lines){
    const strip=anchors(line.items);
    if(strip.filter(a=>a.key).length<3 || !strip.some(a=>a.key==='fairValue') || !strip.some(a=>a.key==='currentPrice'||a.key==='priceFairValue'))continue;
@@ -45,6 +62,8 @@ export function morningstarHeadlines(doc) {
      output[a.key]={metric:a.label,raw:ok?raw:null,value:ok?(a.key==='equityStyleBox'?raw.replace(/^[1-9]\s+/,''):raw):null,
        date:date||null,sourcePage:page.number,sourceBounds:ok?box:null,sourcePrecision:ok&&box?'value':'page',status:!ok?'check source':missing.test(raw)?'source-missing':'label-aligned'};
    }
+   const rating = datedRating(page,line,ticker);
+   if (rating) output.starRating = rating;
    return output;
  }
  return {};

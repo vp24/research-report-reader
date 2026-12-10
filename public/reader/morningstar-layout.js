@@ -110,3 +110,73 @@ export function morningstarTables(document) {
   }
   return { tables, supplemental, issues };
 }
+
+// PDF stream order can put a sidebar after the last bullet and a full peer
+// table before its continuation. Only replace the text fallback when dated
+// headings bound an unambiguous list in the same printed narrative column.
+function caseHeading(line) {
+  const [label, ...byline] = line.items;
+  if (!/^(Bulls Say|Bears Say|Economic Moat)$/i.test(label?.text)) return null;
+  const author = byline.map(item => item.text).join(' ');
+  if (!/\b(?:CFA|Analyst|Director)\b.*\b\d{1,2} [A-Za-z]+ \d{4}$/i.test(author)) return null;
+  return label.text.toLowerCase();
+}
+
+function continuationStart(lines) {
+  const grid = lines.findIndex(l => l.text === 'Competitors');
+  if (grid >= 0) {
+    const rating = lines.findIndex((l,i) => i > grid && l.items[0].text === 'Morningstar Rating');
+    if (rating < 0) return -1;
+    return lines.findIndex((l,i) => i > rating && l.items[0].text === 'Investment Style' && l.items.length > 1);
+  }
+  return lines.findIndex(l => /^Last Price .*Fair Value Estimate .*Capital Allocation$/i.test(l.text));
+}
+
+function readCase(pages, index, heading, next) {
+  const start = pages[index], anchor = heading.items[0];
+  const bullets = [], sourcePages = new Set([start.number]);
+  for (const page of pages.slice(index,index+2)) {
+    if (page !== start && (page.number !== start.number+1 || page.width !== start.width)) return null;
+    const from = page === start ? page.lines.indexOf(heading) : continuationStart(page.lines);
+    if (from < 0) return null;
+    for (const line of page.lines.slice(from+1)) {
+      if (/^©\s*Morningstar/i.test(line.text)) break;
+      const column = line.items.findIndex(i => Math.abs(i.x-anchor.x) < 2);
+      if (column < 0) continue;
+      const items = line.items.slice(column);
+      const boundary = caseHeading({items});
+      if (boundary) {
+        if (boundary !== next || !bullets.length || !bullets.every(s => /[.!?]$/.test(s))) return null;
+        return { bullets, sourcePages:[...sourcePages], sourcePage:start.number, sourceText:bullets.join('\n') };
+      }
+      // The bullet font extracts as a separate "u" immediately to the left.
+      // Never trim an initial letter or minus sign from ordinary prose.
+      const marker = line.items[column-1];
+      const marked = marker && /^(?:u|•|▶)$/.test(marker.text) && anchor.x-marker.x <= 2*anchor.height;
+      // A separated run on the same baseline could be a second column.
+      if (items.some((item,i) => Math.abs(item.height-anchor.height) > 1 ||
+          (i > 0 && item.x - items[i-1].x - items[i-1].width > 2*anchor.height))) return null;
+      if (marked) bullets.push('');
+      if (!bullets.length) return null;
+      const text = compact(items.map(i => i.text).join(' '));
+      const last = bullets.at(-1);
+      bullets[bullets.length-1] = last && !last.endsWith('-') ? last+' '+text : last+text;
+      sourcePages.add(page.number);
+    }
+  }
+  return null;
+}
+
+export function morningstarCases(document) {
+  const pages = document?.pages || [], cases = {};
+  for (const [index,page] of pages.entries()) {
+    for (const heading of page.lines) {
+      const name = caseHeading(heading);
+      if (name !== 'bulls say' && name !== 'bears say') continue;
+      const id = name === 'bulls say' ? 'bulls' : 'bears';
+      const result = readCase(pages,index,heading,id === 'bulls' ? 'bears say' : 'economic moat');
+      if (result && !cases[id]) cases[id] = result;
+    }
+  }
+  return cases;
+}

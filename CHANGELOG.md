@@ -1,3 +1,9 @@
+# 4.17.0 — December 10, 2026
+
+- Restore complete Morningstar Bulls Say and Bears Say lists when a sidebar or competitor table interrupts the reading order. Include the source pages in the reader and text summary.
+- Link the dated cover rating to its printed stars. Show dated competitor ratings as star counts and keep each timestamp separate.
+- Show the currency and scale on discounted cash flow rows in the full table and export. Keep share counts and per-share amounts distinct.
+
 # 4.16.0 — December 9, 2026
 
 - Lead with the Argus Analyst rating, target, report price and valuation, then the annual and quarterly figures. Move document management and optional desktop reports below the main reading flow.

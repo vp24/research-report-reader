@@ -1,8 +1,8 @@
-RESEARCH REPORT READER 4.16 — WEBSITE
+RESEARCH REPORT READER 4.17 — WEBSITE
 
 UPDATE YOUR EXISTING SITE
 1. Open Workers & Pages in Cloudflare and select your existing reader project.
-2. Choose Create a new deployment, select Production, and upload the website ZIP (research-reader-4.16.zip or WEBSITE-UPLOAD.zip).
+2. Choose Create a new deployment, select Production, and upload the website ZIP (research-reader-4.17.zip or WEBSITE-UPLOAD.zip).
 3. Select Deploy, then open your usual .pages.dev website link in a fresh tab.
    If GitHub provided a verified-website.zip wrapper, extract it once first.
    The WEBSITE-UPLOAD.zip itself should be uploaded as-is.

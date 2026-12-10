@@ -1,7 +1,8 @@
+import {peerRatingText, sourceRowLabel} from './display-values.js';
 import {cellEvidence} from './cell-evidence.js';
 import {morningstarHeadlines} from './headline-evidence.js';
 import {identifySourceTables,collectMetric} from './priority-sections.js';
-import { morningstarTables } from './morningstar-layout.js';
+import { morningstarCases, morningstarTables } from './morningstar-layout.js';
 import {groupColumns, columnIdentity, periodLabel, unitLabel, sourceTextValue} from './report-periods.js';
 import { attachProvenance, accountingBasis, unitFor, VALUE_PATTERN, financialValue } from './financial-data.js';
 export const DEFAULT_PREFERENCES = Object.freeze({
@@ -1293,13 +1294,17 @@ export function analyzeReport(rawText, savedPreferences = {}, metadata = {}) {
     if (withoutTicker) title = withoutTicker;
   }
   const facts = extractFacts(workingText);
-  const factEvidence=morningstarHeadlines(metadata.document);
+  const factEvidence=morningstarHeadlines(metadata.document,ticker);
   for(const [id,e] of Object.entries(factEvidence))facts[id]=e.value;
   const forecastModel = extractForecastModel(cleaned, metadata.document);
   const dataIntegrity = buildDataIntegrity(facts, forecastModel);
   const bodies = extractSectionBodies(analysisText);
 
-  const sections = SECTION_DEFINITIONS.map((definition) => ({
+  const cases = morningstarCases(metadata.document);
+  const sections = SECTION_DEFINITIONS.map((definition) => cases[definition.id] ? {
+    id: definition.id, title: definition.title, found: true,
+    totalPages: metadata.document.pageCount, ...cases[definition.id]
+  } : ({
     id: definition.id,
     title: definition.title,
     found: Boolean(bodies[definition.id]),
@@ -1462,7 +1467,8 @@ export function buildPlainTextSummary(report, savedPreferences = {}) {
     lines.push("");
     lines.push(section.title.toUpperCase());
     if (section.found) {
-      if (section.sourcePage) lines.push(`Source: report page ${section.sourcePage}`);
+      if (section.sourcePages?.length > 1) lines.push(`Source: report pages ${section.sourcePages.join(", ")}`);
+      else if (section.sourcePage) lines.push(`Source: report page ${section.sourcePage}`);
       section.bullets.forEach((bullet) => lines.push(`• ${bullet}`));
     }
     else lines.push("Not found in the captured text.");
@@ -1484,7 +1490,8 @@ export function buildPlainTextSummary(report, savedPreferences = {}) {
       lines.push(table.title.toUpperCase());
       lines.push(["Metric", ...selectedColumns.map((column) => column.label)].join("\t"));
       table.rows.forEach((row) => {
-        lines.push([row.label, ...selectedColumns.map(({sourceIndex:i}) => sourceTextValue(row.values[i],row.cellValidation?.[i] || row.validation))].join("\t"));
+        lines.push([sourceRowLabel(table,row), ...selectedColumns.map(({sourceIndex:i,period}) =>
+          sourceTextValue(peerRatingText(row.label,period,row.values[i]),row.cellValidation?.[i] || row.validation))].join("\t"));
       });
     }
   }
